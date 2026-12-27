@@ -3,37 +3,29 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Net;
-using MessageBox = System.Windows.MessageBox;
+using MessageBox = WpfCompat.MessageBox;
 
 namespace SmartTool
 {
     /// <summary>
     /// Window1.xaml 的交互逻辑
     /// </summary>
-    public partial class Window1 : Window
+    public partial class Window1 : WpfWindow
     {
         public Window1()
         {
             InitializeComponent();
         }
 
-        private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void Border_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Left)
+            if (e.IsLeftButton())
             {
-                this.DragMove();
+                this.DragMove(e);
             }
         }
 
@@ -98,9 +90,9 @@ namespace SmartTool
         {
             return Task.Run(() =>
             {
-                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string baseDir = AppPaths.Data;
                 string platformTools = System.IO.Path.Combine(baseDir, "platform-tools");
-                string adbPath = System.IO.Path.Combine(platformTools, "adb.exe");
+                string adbPath = MacTools.Find("adb");
 
                 var psi = new ProcessStartInfo
                 {
@@ -117,7 +109,7 @@ namespace SmartTool
                 {
                     if (!System.IO.File.Exists(adbPath))
                     {
-                        throw new System.IO.FileNotFoundException("未找到 adb.exe，请将 platform-tools 放在程序同目录。", adbPath);
+                        throw new System.IO.FileNotFoundException("未找到 adb，请将 platform-tools 放在程序同目录。", adbPath);
                     }
                     p.Start();
                     string output = p.StandardOutput.ReadToEnd();

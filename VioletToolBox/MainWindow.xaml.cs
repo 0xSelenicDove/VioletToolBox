@@ -3,36 +3,26 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Data;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Threading;
 using System.IO;
 using System.Linq;
-using System.Windows.Media;
-using System.Windows.Forms;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Globalization;
 using System.ComponentModel;
-using Microsoft.Win32;
-using SharpVectors.Converters;
 using System.IO.Compression;
 using System.Net.Sockets;
 using IOPath = System.IO.Path;
 using IOFile = System.IO.File;
-using MediaBrushes = System.Windows.Media.Brushes;
-using MediaColor = System.Windows.Media.Color;
-using MediaColorConverter = System.Windows.Media.ColorConverter;
-using WpfCursors = System.Windows.Input.Cursors;
-using WpfOrientation = System.Windows.Controls.Orientation;
-using WpfPoint = System.Windows.Point;
+using MediaBrushes = Avalonia.Media.Brushes;
+using MediaColor = Avalonia.Media.Color;
+using MediaColorConverter = WpfCompat.ColorConverter;
+using WpfCursors = WpfCompat.Cursors;
+using WpfOrientation = Avalonia.Layout.Orientation;
+using WpfPoint = Avalonia.Point;
 using SmartTool;
 using WpfApp1.Avb;
 using test1;
@@ -40,7 +30,6 @@ using OPFlashTool.Services;
 
 namespace WpfApp1
 {
-    using System.Windows.Data;
     using System.Globalization;
 
     public class EqualsToParameterConverter : IValueConverter
@@ -52,15 +41,15 @@ namespace WpfApp1
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return Binding.DoNothing;
+            return BindingOperations.DoNothing;
         }
     }
 
     public class ProgressBarIndicatorWidthConverter : IMultiValueConverter
     {
-        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        public object Convert(IList<object?> values, Type targetType, object parameter, CultureInfo culture)
         {
-            if (values.Length < 3 ||
+            if (values.Count < 3 ||
                 !TryToDouble(values[0], out double value) ||
                 !TryToDouble(values[1], out double maximum) ||
                 !TryToDouble(values[2], out double actualWidth) ||
@@ -72,11 +61,6 @@ namespace WpfApp1
 
             double ratio = Math.Clamp(value / maximum, 0, 1);
             return actualWidth * ratio;
-        }
-
-        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
-        {
-            return targetTypes.Select(_ => Binding.DoNothing).ToArray();
         }
 
         private static bool TryToDouble(object value, out double result)
@@ -95,20 +79,20 @@ namespace WpfApp1
         }
     }
 
-    public sealed class SystemZoneLogTextBox : System.Windows.Controls.RichTextBox
+    public sealed class SystemZoneLogTextBox : WpfCompat.RichTextBox
     {
         private static readonly Regex TimestampRegex = new(
             @"^\[(?<timestamp>[^\]]+)\]\s*",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-        private static readonly System.Windows.Media.Brush TimestampBrush = CreateBrush(0x94, 0xA3, 0xB8);
-        private static readonly System.Windows.Media.Brush BodyBrush = CreateBrush(0x33, 0x41, 0x55);
-        private static readonly System.Windows.Media.Brush SecondaryBrush = CreateBrush(0x64, 0x74, 0x8B);
-        private static readonly System.Windows.Media.Brush ActionBrush = CreateBrush(0x7C, 0x3A, 0xED);
-        private static readonly System.Windows.Media.Brush SuccessBrush = CreateBrush(0x16, 0xA3, 0x4A);
-        private static readonly System.Windows.Media.Brush ErrorBrush = CreateBrush(0xDC, 0x26, 0x26);
-        private static readonly System.Windows.Media.Brush WarningBrush = CreateBrush(0xD9, 0x77, 0x06);
-        private static readonly System.Windows.Media.Brush InfoBrush = CreateBrush(0x25, 0x63, 0xEB);
+        private static readonly Avalonia.Media.IBrush TimestampBrush = CreateBrush(0x94, 0xA3, 0xB8);
+        private static readonly Avalonia.Media.IBrush BodyBrush = CreateBrush(0x33, 0x41, 0x55);
+        private static readonly Avalonia.Media.IBrush SecondaryBrush = CreateBrush(0x64, 0x74, 0x8B);
+        private static readonly Avalonia.Media.IBrush ActionBrush = CreateBrush(0x7C, 0x3A, 0xED);
+        private static readonly Avalonia.Media.IBrush SuccessBrush = CreateBrush(0x16, 0xA3, 0x4A);
+        private static readonly Avalonia.Media.IBrush ErrorBrush = CreateBrush(0xDC, 0x26, 0x26);
+        private static readonly Avalonia.Media.IBrush WarningBrush = CreateBrush(0xD9, 0x77, 0x06);
+        private static readonly Avalonia.Media.IBrush InfoBrush = CreateBrush(0x25, 0x63, 0xEB);
 
         private string _plainText = string.Empty;
 
@@ -177,7 +161,7 @@ namespace WpfApp1
                 paragraph.Inlines.Add(new Run(message)
                 {
                     Foreground = style.Brush,
-                    FontWeight = style.IsEmphasized ? FontWeights.SemiBold : FontWeights.Normal
+                    FontWeight = style.IsEmphasized ? FontWeight.SemiBold : FontWeight.Normal
                 });
                 Document.Blocks.Add(paragraph);
             }
@@ -223,20 +207,34 @@ namespace WpfApp1
             return values.Any(value => text.Contains(value, StringComparison.OrdinalIgnoreCase));
         }
 
-        private static System.Windows.Media.Brush CreateBrush(byte red, byte green, byte blue)
+        private static Avalonia.Media.IBrush CreateBrush(byte red, byte green, byte blue)
         {
-            var brush = new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(red, green, blue));
+            var brush = new Avalonia.Media.SolidColorBrush(
+                Avalonia.Media.Color.FromRgb(red, green, blue));
             brush.Freeze();
             return brush;
         }
 
-        private readonly record struct LogLineStyle(System.Windows.Media.Brush Brush, bool IsEmphasized);
+        private readonly record struct LogLineStyle(Avalonia.Media.IBrush Brush, bool IsEmphasized);
     }
 
-    public class AppPackageItem
+    public class AppPackageItem : INotifyPropertyChanged
     {
-        public bool IsSelected { get; set; }
+        private bool _isSelected;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (_isSelected == value) return;
+                _isSelected = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+            }
+        }
+
         public string PackageName { get; set; } = "";
         public string AppName { get; set; } = "";
         public string Version { get; set; } = "";
@@ -314,7 +312,7 @@ namespace WpfApp1
     }
 
 
-    public partial class MainWindow : Window, INotifyPropertyChanged
+    public partial class MainWindow : WpfWindow, INotifyPropertyChanged
     {
         private string _CurrentView = "Home";
         public string CurrentView
@@ -333,7 +331,7 @@ namespace WpfApp1
         private DispatcherTimer? _storageTimer;
         public event PropertyChangedEventHandler PropertyChanged;
 
-        private void CopyTextBlockContent(object sender, MouseButtonEventArgs e)
+        private void CopyTextBlockContent(object sender, PointerReleasedEventArgs e)
         {
             var tb = sender as TextBlock;
             if (tb == null) return;
@@ -351,7 +349,7 @@ namespace WpfApp1
             {
                 try
                 {
-                    System.Windows.Clipboard.SetText(text);
+                    WpfCompat.Clipboard.SetText(text);
                 }
                 catch
                 {
@@ -369,7 +367,7 @@ namespace WpfApp1
             }
             return text ?? string.Empty;
         }
-        private void SaveDeviceInfoText_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void SaveDeviceInfoText_PreviewMouseLeftButtonDown(object sender, PointerEventArgs e)
         {
             e.Handled = true;
             var serial = GetTextFromTextBlock(DeviceSerialText).Trim();
@@ -378,7 +376,7 @@ namespace WpfApp1
             {
                 serial = serial.Replace(ch, '_');
             }
-            var dlg = new Microsoft.Win32.SaveFileDialog
+            var dlg = new WpfCompat.SaveFileDialog
             {
                 Filter = "文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*",
                 FileName = serial + ".txt"
@@ -410,9 +408,9 @@ namespace WpfApp1
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        private void ClearOtherSideMenuItemsSelection(HandyControl.Controls.SideMenuItem selectedItem)
+        private void ClearOtherSideMenuItemsSelection(WpfCompat.SideMenuItem selectedItem)
         {
-            var allItems = new HandyControl.Controls.SideMenuItem[]
+            var allItems = new WpfCompat.SideMenuItem[]
             {
                 HomeButton, ScreenMirrorButton, AboutToolButton,
                 BasicFlashButton, FastbootVisualizationButton, OugaFlashButton,
@@ -431,11 +429,11 @@ namespace WpfApp1
             }
         }
 
-        private void SideMenu_SelectionChanged(object sender, HandyControl.Data.FunctionEventArgs<object> e)
+        private void SideMenu_SelectionChanged(object sender, WpfCompat.FunctionEventArgs<object> e)
         {
             // 对于 Freedom 模式，点击已经选中的项也应该触发切换逻辑
             // 另外，对于一级菜单项，我们需要检查它是否被点击，即使用户只是点击了它的标题区域
-            if (e.Info is HandyControl.Controls.SideMenuItem item)
+            if (e.Info is WpfCompat.SideMenuItem item)
             {
                 ClearOtherSideMenuItemsSelection(item);
 
@@ -464,9 +462,9 @@ namespace WpfApp1
         }
         
         // 为了解决需要点击两次的问题，我们添加对一级菜单的直接点击响应
-        private void DirectItem_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void DirectItem_PreviewMouseLeftButtonUp(object sender, PointerEventArgs e)
         {
-            if (sender is HandyControl.Controls.SideMenuItem item)
+            if (sender is WpfCompat.SideMenuItem item)
             {
                 // 先取消其他所有项的选中状态
                 ClearOtherSideMenuItemsSelection(item);
@@ -500,13 +498,11 @@ namespace WpfApp1
         }
 
         // 解决左侧导航栏无法使用鼠标滚轮滚动的问题
-        private void SideMenuScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        private void SideMenuScrollViewer_PreviewMouseWheel(object sender, PointerWheelEventArgs e)
         {
             if (sender is ScrollViewer scrollViewer)
             {
-                // 将鼠标滚轮的滚动量应用到 ScrollViewer 上
-                scrollViewer.ScrollToVerticalOffset(scrollViewer.VerticalOffset - e.Delta);
-                e.Handled = true; // 标记事件已处理，防止事件继续向上传递引发其他问题
+                // Avalonia 的 ScrollViewer 自带滚轮和触控板滚动。
             }
         }
 
@@ -581,9 +577,7 @@ namespace WpfApp1
         private bool isScrcpyStarting = false; // 防止启动过程中重复创建scrcpy进程
         private Window? scrcpyControlBarWindow = null;
         private DispatcherTimer? scrcpyControlBarTimer = null;
-        private IntPtr scrcpyMainWindowHandle = IntPtr.Zero;
-        private IntPtr scrcpyLocationChangeHook = IntPtr.Zero;
-        private WinEventDelegate? scrcpyLocationChangeProc = null;
+        private int scrcpyWindowProcessId;
         private readonly ConcurrentQueue<string> screenMirrorLogQueue = new();
         private DispatcherTimer? screenMirrorLogFlushTimer = null;
         private int screenMirrorLogPumpActive = 0;
@@ -639,7 +633,7 @@ namespace WpfApp1
             string commandLine,
             string scriptPath,
             string fastbootPath,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             string partitionName,
             string? sourceFileName = null,
             bool trackDetailedPartitionStatus = true,
@@ -712,7 +706,7 @@ namespace WpfApp1
                         {
                             outputBuilder.AppendLine(e.Data);
                             fastbootCompleteLog.AppendLine($"[{DateTime.Now:HH:mm:ss}] [FASTBOOT OUTPUT] {e.Data}");
-                            Dispatcher.Invoke(() =>
+                            UiDispatcher.Current.Invoke(() =>
                             {
                                 ParseFastbootProgress(e.Data);
                                 if (trackDetailedPartitionStatus)
@@ -730,7 +724,7 @@ namespace WpfApp1
                         {
                             errorBuilder.AppendLine(e.Data);
                             fastbootCompleteLog.AppendLine($"[{DateTime.Now:HH:mm:ss}] [FASTBOOT ERROR] {e.Data}");
-                            Dispatcher.Invoke(() =>
+                            UiDispatcher.Current.Invoke(() =>
                             {
                                 ParseFastbootProgress(e.Data);
                                 if (trackDetailedPartitionStatus)
@@ -840,7 +834,7 @@ namespace WpfApp1
                 {
                     string sourceDisplayName = GetFastbootWriteSourceDisplayName(sourceFileName, partitionName);
 
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (!string.IsNullOrWhiteSpace(partitionName) &&
                             partitionName.EndsWith("_ab", StringComparison.OrdinalIgnoreCase))
@@ -884,7 +878,7 @@ namespace WpfApp1
                 if (match.Success)
                 {
                     string flashedPartition = match.Groups[1].Value;
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         string sourceDisplayName = GetFastbootWriteSourceDisplayName(sourceFileName, partitionName);
                         EndFastbootPendingStepOk(_pendingFastbootFlashParagraphs, flashedPartition, BuildFastbootWriteStepTitle(sourceDisplayName, flashedPartition));
@@ -896,7 +890,7 @@ namespace WpfApp1
             // 检测完成信息
             if (lowerOutput.Contains("finished") && lowerOutput.Contains("total time"))
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     CompleteFastbootPendingSteps(_pendingFastbootFlashParagraphs, true);
                 });
@@ -906,7 +900,7 @@ namespace WpfApp1
             // 检测错误信息
             if (lowerOutput.Contains("failed") || (lowerOutput.Contains("error") && !lowerOutput.Contains("fastboot error")))
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     CompleteFastbootPendingSteps(_pendingFastbootFlashParagraphs, false);
                 });
@@ -918,7 +912,7 @@ namespace WpfApp1
         // 获取当前选中的设备序列号
         private string GetSelectedDeviceSerial()
         {
-            return Dispatcher.Invoke(() =>
+            return UiDispatcher.Current.Invoke(() =>
             {
                 if (MultiDeviceComboBox.SelectedItem != null)
                 {
@@ -954,6 +948,7 @@ namespace WpfApp1
             // 初始化所有分区集合
             allPartitions = new ObservableCollection<PartitionInfo>();
             InitializeComponent();
+            InitializeEdlEngine();
             allPartitions.CollectionChanged += AllPartitions_CollectionChanged;
             UpdatePartitionSelectionSummary();
             InitializeAutoRootModeUiState();
@@ -997,12 +992,12 @@ namespace WpfApp1
             ToggleAllPartitionsCommand = new RelayCommand(ToggleAllPartitions);
             
             // 设置分区表容器
-            PartitionTableDataGrid.ItemsSource = allPartitions;
+            PartitionTableDataGrid.ItemsSource = CollectionViewSource.GetDefaultView(allPartitions);
             MultiDeviceComboBox.ItemsSource = DeviceSerials;
             var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
             if (appListDataGrid != null)
             {
-                appListDataGrid.ItemsSource = AppPackages;
+                appListDataGrid.ItemsSource = CollectionViewSource.GetDefaultView(AppPackages);
             }
             
             allPartitions.CollectionChanged += (s, e) =>
@@ -1043,27 +1038,25 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Visible;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = true;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
             
             UpdateButtonStates("Home");
-            // 自动启动更新程序
-            StartUpdateProgram();
             
             
             _storageViewModel = new StorageViewModel();
@@ -1079,42 +1072,29 @@ namespace WpfApp1
             this.Loaded += async (s, e) => await RefreshStorageMemoryAsync();
             this.Loaded += async (s, e) => await InitializeBroadcastNoticesAsync();
             this.Loaded += MainWindow_Loaded;
-            this.Activated += (s, e) => ClearScrcpyWindowTopMost();
-            this.LocationChanged += (s, e) => UpdateScrcpyControlBarPosition();
+            this.PositionChanged += (s, e) => UpdateScrcpyControlBarPosition();
             this.SizeChanged += (s, e) => UpdateScrcpyControlBarPosition();
-            this.StateChanged += (s, e) =>
-            {
-                ClearScrcpyWindowTopMost();
-                UpdateScrcpyControlBarPosition();
-            };
 
             InitializeLanguageUi();
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            var homeItem = this.FindName("HomeButton") as HandyControl.Controls.SideMenuItem;
+            var homeItem = this.FindName("HomeButton") as WpfCompat.SideMenuItem;
             
             // 显示加载遮罩层
             if (this.FindName("LoadingOverlay") is Grid loadingOverlay && this.FindName("LoadingContent") is Grid loadingContent)
             {
-                loadingOverlay.Visibility = Visibility.Visible;
-                loadingContent.Visibility = Visibility.Visible;
+                loadingOverlay.IsVisible = true;
+                loadingContent.IsVisible = true;
             }
 
             // 解决 HandyControl 的异步加载延迟问题
-            Dispatcher.BeginInvoke(new Action(async () =>
+            UiDispatcher.Current.BeginInvoke(new Action(async () =>
             {
                 // 等待 UI 完全稳定
                 await Task.Delay(200);
 
-                if (this.FindName("FlashFeatureGroup") is HandyControl.Controls.SideMenuItem flashItem)
-                {
-                    // 设置焦点并模拟鼠标左键点击
-                    flashItem.Focus();
-                    flashItem.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent });
-                    flashItem.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseUpEvent });
-                }
                 
                 await Task.Delay(150); // 稍微加长等待动画开始的时间
                 
@@ -1123,8 +1103,7 @@ namespace WpfApp1
                 {
                     // 模拟点击主页，确保真正触发 SelectionChanged 逻辑
                     homeItem.Focus();
-                    homeItem.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent });
-                    homeItem.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseUpEvent });
+                    HomeButton_Click(this, null);
                     homeItem.IsSelected = true;
                 }
                 
@@ -1134,11 +1113,11 @@ namespace WpfApp1
                 // 隐藏加载遮罩层
                 if (this.FindName("LoadingOverlay") is Grid overlay && this.FindName("LoadingContent") is Grid content)
                 {
-                    overlay.Visibility = Visibility.Collapsed;
-                    content.Visibility = Visibility.Collapsed;
+                    overlay.IsVisible = false;
+                    content.IsVisible = false;
                 }
                 
-            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }), Avalonia.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private static long ParseMemField(string text, string key)
@@ -1157,10 +1136,10 @@ namespace WpfApp1
 
             try
             {
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 if (string.IsNullOrEmpty(adbPath))
                 {
-                    if (!silent) ShowMessage("未找到adb.exe");
+                    if (!silent) ShowMessage("未找到adb");
                     return;
                 }
 
@@ -1266,7 +1245,7 @@ namespace WpfApp1
                     }
                 }
 
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion))
                     {
@@ -1301,7 +1280,7 @@ namespace WpfApp1
             }
             if (PartitionTableDataGrid.ItemsSource != null)
             {
-                PartitionTableDataGrid.Items.Refresh();
+                PartitionTableDataGrid.RefreshItems();
             }
         }
 
@@ -1378,9 +1357,9 @@ namespace WpfApp1
 
         private void UpdatePartitionSelectionSummary()
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.BeginInvoke(UpdatePartitionSelectionSummary);
+                UiDispatcher.Current.BeginInvoke(UpdatePartitionSelectionSummary);
                 return;
             }
 
@@ -1441,7 +1420,7 @@ namespace WpfApp1
         }
 
         // 强力线刷复选框选中事件处理器
-        private void NavigateToUrl(object sender, MouseButtonEventArgs e)
+        private void NavigateToUrl(object sender, PointerEventArgs e)
         {
             try
             {
@@ -1461,29 +1440,6 @@ namespace WpfApp1
         }
         
         // 启动update.exe更新程序的方法
-        private void StartUpdateProgram()
-        {
-            try
-            {
-                string updateExePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "exe", "update.exe");
-                
-                if (File.Exists(updateExePath))
-                {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = updateExePath,
-                        UseShellExecute = true
-                    });
-                }
-                else
-                {
-                }
-            }
-            catch (Exception ex)
-            {
-            }
-        }
-        
         // 加载提取的分区文件到DataGrid的方法
         private string FormatFileSize(long bytes)
         {
@@ -1500,13 +1456,13 @@ namespace WpfApp1
 
         private async Task ErasePartitionsUsingAdb(
             List<string> selectedPartitions,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             CancellationToken cancellationToken)
         {
             string adbPath = GetAdbPath();
             if (string.IsNullOrEmpty(adbPath))
             {
-                LogToFastboot("缺少adb.exe", "Red");
+                LogToFastboot("缺少adb", "Red");
                 return;
             }
             
@@ -1565,7 +1521,7 @@ namespace WpfApp1
         
         private async Task ErasePartitionsUsingFastboot(
             List<string> selectedPartitions,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             CancellationToken cancellationToken)
         {
             try
@@ -1573,7 +1529,7 @@ namespace WpfApp1
                 string fastbootPath = GetFastbootPath();
                 if (string.IsNullOrEmpty(fastbootPath))
                 {
-                    LogToFastboot("缺少fastboot.exe", "Red");
+                    LogToFastboot("缺少fastboot", "Red");
                     return;
                 }
                 
@@ -1679,11 +1635,11 @@ namespace WpfApp1
             await CheckDeviceStatus(waitForCurrentDetection: true);
         }
 
-        private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void Border_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Left)
+            if (e.IsLeftButton())
             {
-                this.DragMove();
+                this.DragMove(e);
             }
         }
 
@@ -1710,7 +1666,7 @@ namespace WpfApp1
             try
             {
                 // 创建独立的清理对话框
-                cleanupDialog = new Window
+                cleanupDialog = new WpfWindow
                 {
                     Title = "感谢使用紫罗兰工具箱",
                     Width = 300,
@@ -1729,10 +1685,10 @@ namespace WpfApp1
                             {
                                 Text = "正在清理工具痕迹，请稍等...",
                                 FontSize = 14,
-                                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                                 Margin = new Thickness(0, 20, 0, 20)
                             },
-                            new System.Windows.Controls.ProgressBar
+                            new Avalonia.Controls.ProgressBar
                             {
                                 IsIndeterminate = true,
                                 Height = 20,
@@ -1747,40 +1703,11 @@ namespace WpfApp1
                 // 强制刷新UI，确保对话框显示
                 await Task.Delay(200);
                 
-                // 终止所有 adb.exe、fastboot.exe 和 scrcpy.exe 进程
+                // 终止所有 adb、fastboot 和 scrcpy 进程
                 await KillAllAdbAndFastbootProcesses();
                 
                 // 终止所有 scrcpy 相关进程
-                string[] scrcpyCommands = {
-                    "/f /im scrcpy.exe",
-                    "/f /im scrcpy-server.exe",
-                    "/f /im scrcpy*"
-                };
-                
-                foreach (string args in scrcpyCommands)
-                {
-                    try
-                    {
-                        ProcessStartInfo taskKillInfo = new ProcessStartInfo
-                        {
-                            FileName = "taskkill",
-                            Arguments = args,
-                            UseShellExecute = false,
-                            CreateNoWindow = true,
-                            RedirectStandardOutput = true,
-                            RedirectStandardError = true
-                        };
-                        
-                        using (Process? taskKillProcess = Process.Start(taskKillInfo))
-                        {
-                            taskKillProcess?.WaitForExit(3000); // 等待最多3秒
-                        }
-                    }
-                    catch
-                    {
-                        // 忽略错误，继续执行
-                    }
-                }
+                MacShell.Kill("scrcpy");
                 
                 // 额外等待确保进程完全终止
                 await Task.Delay(1000);
@@ -1806,7 +1733,7 @@ namespace WpfApp1
                 cleanupDialog?.Close();
                 
                 // 确保应用程序完全退出
-                System.Windows.Application.Current.Shutdown();
+                WpfCompat.AppHost.Current.Shutdown();
             }
         }
 
@@ -1837,24 +1764,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Visible;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = true;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("Home");
@@ -1882,24 +1809,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Visible;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = true;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("ScreenMirror");
@@ -1927,24 +1854,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Visible;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = true;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("BasicFlash");
@@ -1972,24 +1899,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Visible;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = true;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("FastbootVisualization");
@@ -2019,24 +1946,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Visible;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = true;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             UpdateButtonStates("DownloadZone");
 
@@ -2065,24 +1992,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Visible;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = true;
 
             UpdateButtonStates("VioletDownload");
             currentView = "VioletDownload";
@@ -2110,24 +2037,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Visible;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = true;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("AboutTool");
@@ -2156,24 +2083,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Visible;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = true;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             EnsureAndRefreshAutorootTrafficUsage();
 
@@ -2184,7 +2111,7 @@ namespace WpfApp1
         // Autoroot功能事件处理方法
         private void BtnSelectMagisk_Click(object sender, RoutedEventArgs e)
         {
-            Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog
+            WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = $"选择{GetAutoRootManagerInfo(GetSelectedAutoRootPatchScheme()).DisplayName}安装包",
                 Filter = "APK文件 (*.apk)|*.apk|所有文件 (*.*)|*.*",
@@ -2193,7 +2120,7 @@ namespace WpfApp1
 
             if (openFileDialog.ShowDialog() == true)
             {
-                var txtMagiskPath = this.FindName("txtMagiskPath") as System.Windows.Controls.TextBox;
+                var txtMagiskPath = this.FindName("txtMagiskPath") as Avalonia.Controls.TextBox;
                 if (txtMagiskPath != null)
                 {
                     txtMagiskPath.Text = openFileDialog.FileName;
@@ -2204,7 +2131,7 @@ namespace WpfApp1
 
         private void BtnSelectBoot_Click(object sender, RoutedEventArgs e)
         {
-            Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog
+            WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = IsKernelPatchScheme(GetSelectedAutoRootPatchScheme())
                     ? "选择boot镜像文件"
@@ -2215,18 +2142,18 @@ namespace WpfApp1
 
             if (openFileDialog.ShowDialog() == true)
             {
-                var txtBootPath = this.FindName("txtBootPath") as System.Windows.Controls.TextBox;
+                var txtBootPath = this.FindName("txtBootPath") as Avalonia.Controls.TextBox;
                 if (txtBootPath != null)
                 {
                     txtBootPath.Text = openFileDialog.FileName;
-                    txtBootPath.Foreground = System.Windows.Media.Brushes.Black;
+                    txtBootPath.Foreground = Avalonia.Media.Brushes.Black;
                 }
             }
         }
 
         private void GkiSelectBootButton_Click(object sender, RoutedEventArgs e)
         {
-            Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog
+            WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择Boot镜像文件",
                 Filter = "镜像文件 (*.img)|*.img|所有文件 (*.*)|*.*",
@@ -2235,18 +2162,18 @@ namespace WpfApp1
 
             if (openFileDialog.ShowDialog() == true)
             {
-                var box = this.FindName("GkiBootPathTextBox") as System.Windows.Controls.TextBox;
+                var box = this.FindName("GkiBootPathTextBox") as Avalonia.Controls.TextBox;
                 if (box != null)
                 {
                     box.Text = openFileDialog.FileName;
-                    box.Foreground = System.Windows.Media.Brushes.Black;
+                    box.Foreground = Avalonia.Media.Brushes.Black;
                 }
             }
         }
 
         private void SelectAnykernel3Button_Click(object sender, RoutedEventArgs e)
         {
-            Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog
+            WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择AnyKernel3压缩包",
                 Filter = "ZIP文件 (*.zip)|*.zip|所有文件 (*.*)|*.*",
@@ -2255,11 +2182,11 @@ namespace WpfApp1
 
             if (openFileDialog.ShowDialog() == true)
             {
-                var box = this.FindName("GkiAk3PathTextBox") as System.Windows.Controls.TextBox;
+                var box = this.FindName("GkiAk3PathTextBox") as Avalonia.Controls.TextBox;
                 if (box != null)
                 {
                     box.Text = openFileDialog.FileName;
-                    box.Foreground = System.Windows.Media.Brushes.Black;
+                    box.Foreground = Avalonia.Media.Brushes.Black;
                 }
             }
         }
@@ -2268,23 +2195,23 @@ namespace WpfApp1
         {
             try
             {
-                var bootBox = this.FindName("GkiBootPathTextBox") as System.Windows.Controls.TextBox;
-                var ak3Box = this.FindName("GkiAk3PathTextBox") as System.Windows.Controls.TextBox;
+                var bootBox = this.FindName("GkiBootPathTextBox") as Avalonia.Controls.TextBox;
+                var ak3Box = this.FindName("GkiAk3PathTextBox") as Avalonia.Controls.TextBox;
                 if (bootBox == null || ak3Box == null)
                 {
-                    System.Windows.MessageBox.Show("缺少输入控件", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("缺少输入控件", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
                 var bootPath = bootBox.Text?.Trim() ?? string.Empty;
                 var ak3Path = ak3Box.Text?.Trim() ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(bootPath) || !File.Exists(bootPath))
                 {
-                    System.Windows.MessageBox.Show("请先选择有效的 Boot 镜像文件（文件名不限）", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("请先选择有效的 Boot 镜像文件（文件名不限）", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
                 if (string.IsNullOrWhiteSpace(ak3Path) || !File.Exists(ak3Path))
                 {
-                    System.Windows.MessageBox.Show("请先选择有效的 AnyKernel3 压缩包", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("请先选择有效的 AnyKernel3 压缩包", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
@@ -2292,16 +2219,14 @@ namespace WpfApp1
                 AppendAutorootLog($"boot: {bootPath}");
                 AppendAutorootLog($"ak3: {ak3Path}");
 
-                var appDir = AppDomain.CurrentDomain.BaseDirectory;
-                var magiskbootExe = System.IO.Path.Combine(appDir, "magiskboot.exe");
-                var gkiPatchBat = System.IO.Path.Combine(appDir, "GKIPatch.bat");
-                var sevenZExe = System.IO.Path.Combine(appDir, "bin", "7z.exe");
-                if (!File.Exists(magiskbootExe) || !File.Exists(gkiPatchBat) || !File.Exists(sevenZExe))
+                var appDir = AppPaths.Data;
+                var magiskbootExe = MacTools.Find("magiskboot");
+                var sevenZExe = MacTools.Find("7z");
+                if (!File.Exists(magiskbootExe) || !File.Exists(sevenZExe))
                 {
-                    System.Windows.MessageBox.Show("程序目录缺少必要文件", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-                    if (!File.Exists(magiskbootExe)) AppendAutorootLog($"缺少文件: {magiskbootExe}", "red");
-                    if (!File.Exists(gkiPatchBat)) AppendAutorootLog($"缺少文件: {gkiPatchBat}", "red");
-                    if (!File.Exists(sevenZExe)) AppendAutorootLog($"缺少文件: {sevenZExe}", "red");
+                    WpfCompat.MessageBox.Show("程序目录缺少必要文件", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    if (!File.Exists(magiskbootExe)) AppendAutorootLog(MacTools.InstallHint("magiskboot"), "red");
+                    if (!File.Exists(sevenZExe)) AppendAutorootLog(MacTools.InstallHint("7z"), "red");
                     return;
                 }
 
@@ -2318,12 +2243,6 @@ namespace WpfApp1
                 File.Copy(bootPath, bootCopy, true);
                 File.Copy(ak3Path, ak3Copy, true);
                 AppendAutorootLog("已复制输入文件到工作目录");
-
-                var magiskbootCopy = System.IO.Path.Combine(workDir, System.IO.Path.GetFileName(magiskbootExe));
-                var gkiPatchCopy = System.IO.Path.Combine(workDir, System.IO.Path.GetFileName(gkiPatchBat));
-                File.Copy(magiskbootExe, magiskbootCopy, true);
-                File.Copy(gkiPatchBat, gkiPatchCopy, true);
-                AppendAutorootLog("已复制工具文件到工作目录");
 
                 var extractedDir = System.IO.Path.Combine(workDir, "AK3");
                 Directory.CreateDirectory(extractedDir);
@@ -2369,62 +2288,12 @@ namespace WpfApp1
                 }
                 AppendAutorootLog("解压完成");
 
-                var bootInAk3 = System.IO.Path.Combine(extractedDir, System.IO.Path.GetFileName(bootCopy));
-                var magiskInAk3 = System.IO.Path.Combine(extractedDir, System.IO.Path.GetFileName(magiskbootCopy));
-                var patchInAk3 = System.IO.Path.Combine(extractedDir, System.IO.Path.GetFileName(gkiPatchCopy));
-                File.Copy(bootCopy, bootInAk3, true);
-                File.Copy(magiskbootCopy, magiskInAk3, true);
-                File.Copy(gkiPatchCopy, patchInAk3, true);
-                AppendAutorootLog("已复制文件到AK3目录");
-
-                var psiBat = new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = "/d /c GKIPatch.bat boot.img",
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    RedirectStandardInput = true,
-                    CreateNoWindow = true,
-                    WorkingDirectory = extractedDir
-                };
-                AppendAutorootLog("开始运行GKIPatch脚本…");
-                using (var pBat = Process.Start(psiBat))
-                {
-                    if (pBat == null) throw new InvalidOperationException("无法启动 GKIPatch");
-                    // An error-path PAUSE in the batch must not wait for invisible input.
-                    pBat.StandardInput.Close();
-                    {
-                        var outTask = Task.Run(async () =>
-                        {
-                            while (true)
-                            {
-                                var line = await pBat.StandardOutput.ReadLineAsync();
-                                if (line == null) break;
-                                AppendAutorootLog($"[GKIPatch] {line}");
-                            }
-                        });
-                        var errTask = Task.Run(async () =>
-                        {
-                            while (true)
-                            {
-                                var line = await pBat.StandardError.ReadLineAsync();
-                                if (line == null) break;
-                                AppendAutorootLog($"[GKIPatch] {line}");
-                            }
-                        });
-                        await Task.WhenAll(outTask, errTask);
-                        await pBat.WaitForExitAsync();
-                        if (pBat.ExitCode != 0)
-                            throw new InvalidOperationException($"GKIPatch 打包失败，退出码: {pBat.ExitCode}");
-                    }
-                }
-                AppendAutorootLog("脚本执行完成");
-
-                var newBoot = System.IO.Path.Combine(extractedDir, "boot-new.img");
+                var newBoot = System.IO.Path.Combine(workDir, "boot-new.img");
+                AppendAutorootLog("开始替换内核…");
+                await MacShell.ReplaceKernelAsync(magiskbootExe, extractedDir, bootCopy, newBoot, line => AppendAutorootLog($"[magiskboot] {line}"));
                 if (!File.Exists(newBoot) || new FileInfo(newBoot).Length == 0)
                 {
-                    System.Windows.MessageBox.Show("未生成新镜像", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("未生成新镜像", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     AppendAutorootLog("未生成新镜像", "red");
                     return;
                 }
@@ -2446,12 +2315,7 @@ namespace WpfApp1
 
                 try
                 {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = "explorer.exe",
-                        Arguments = $"\"{outputDir}\"",
-                        UseShellExecute = true
-                    });
+                    MacShell.OpenFolder(outputDir);
                 }
                 catch { }
                 AppendAutorootLog("已打开输出目录", "green");
@@ -2470,8 +2334,8 @@ namespace WpfApp1
                 return;
             }
 
-            var txtBootPath = this.FindName("txtBootPath") as System.Windows.Controls.TextBox;
-            var txtMagiskPath = this.FindName("txtMagiskPath") as System.Windows.Controls.TextBox;
+            var txtBootPath = this.FindName("txtBootPath") as Avalonia.Controls.TextBox;
+            var txtMagiskPath = this.FindName("txtMagiskPath") as Avalonia.Controls.TextBox;
             var startButton = btnAutoRoot;
             object? originalButtonContent = startButton?.Content;
             string patchScheme = GetSelectedAutoRootPatchScheme();
@@ -2484,7 +2348,7 @@ namespace WpfApp1
                 txtBootPath.Text == OfflineBootFileHint ||
                 txtBootPath.Text == KernelPatchBootFileHint)
             {
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     isKernelPatch ? "请先选择 boot.img 文件..." : "请先选择 init_boot 或 boot 文件...",
                     "错误",
                     MessageBoxButton.OK,
@@ -2498,13 +2362,13 @@ namespace WpfApp1
 
             if (!File.Exists(txtBootPath.Text))
             {
-                System.Windows.MessageBox.Show("Boot文件不存在...", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("Boot文件不存在...", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if ((isAlpha || isKernelPatch) && !downloadManager && !File.Exists(selectedManagerPath))
             {
-                System.Windows.MessageBox.Show("管理器安装包不存在...", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("管理器安装包不存在...", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -2514,7 +2378,7 @@ namespace WpfApp1
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show(ex.Message, patchScheme, MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show(ex.Message, patchScheme, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -2617,14 +2481,14 @@ namespace WpfApp1
                 }
                 else
                 {
-                    System.Windows.MessageBox.Show("修补失败...请检查文件和路径是否正确。", "错误", 
+                    WpfCompat.MessageBox.Show("修补失败...请检查文件和路径是否正确。", "错误", 
                         MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
             catch (Exception ex)
             {
                 AppendAutorootLog($"{patchScheme} 修补失败: {ex.Message}", "red");
-                System.Windows.MessageBox.Show($"修补过程中发生错误：{ex.Message}", "错误", 
+                WpfCompat.MessageBox.Show($"修补过程中发生错误：{ex.Message}", "错误", 
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
@@ -2959,7 +2823,7 @@ namespace WpfApp1
             Paragraph countdownParagraph = null;
             Run countdownRun = null;
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 countdownParagraph = new Paragraph { Margin = new Thickness(0) };
                 countdownRun = new Run();
@@ -2973,7 +2837,7 @@ namespace WpfApp1
                 for (int remaining = timeoutSeconds; remaining >= 1; remaining--)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (countdownRun != null)
                         {
@@ -3021,7 +2885,7 @@ namespace WpfApp1
             }
             finally
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     try
                     {
@@ -3123,7 +2987,7 @@ namespace WpfApp1
 
         private void BtnClearLog_Click(object sender, RoutedEventArgs e)
         {
-            var txtLog = this.FindName("txtLog") as System.Windows.Controls.RichTextBox;
+            var txtLog = this.FindName("txtLog") as WpfCompat.RichTextBox;
             if (txtLog != null)
             {
                 txtLog.Document.Blocks.Clear();
@@ -3178,7 +3042,7 @@ namespace WpfApp1
             const string Vbmeta229PublicKeySha256 =
                 "7b34b55104c8f0f48ae3763b1b20990aa9f8f5f0dffb838d7e31ef506c819281";
 
-            var dialog = new Microsoft.Win32.OpenFileDialog
+            var dialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择需要分析的 vbmeta.img",
                 Filter = "vbmeta 镜像 (vbmeta*.img)|vbmeta*.img|Android 镜像 (*.img)|*.img|所有文件 (*.*)|*.*",
@@ -3242,35 +3106,35 @@ namespace WpfApp1
 
         private void AppendAvbAnalysisResult(string message, bool oldSchemeAvailable)
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => AppendAvbAnalysisResult(message, oldSchemeAvailable));
+                UiDispatcher.Current.Invoke(() => AppendAvbAnalysisResult(message, oldSchemeAvailable));
                 return;
             }
 
-            var richTextBox = this.FindName("txtLog") as System.Windows.Controls.RichTextBox;
+            var richTextBox = this.FindName("txtLog") as WpfCompat.RichTextBox;
             if (richTextBox == null) return;
 
             var accentColor = oldSchemeAvailable
-                ? System.Windows.Media.Color.FromRgb(22, 163, 74)
-                : System.Windows.Media.Color.FromRgb(217, 119, 6);
-            var paragraph = new System.Windows.Documents.Paragraph
+                ? Avalonia.Media.Color.FromRgb(22, 163, 74)
+                : Avalonia.Media.Color.FromRgb(217, 119, 6);
+            var paragraph = new WpfCompat.Paragraph
             {
-                Margin = new System.Windows.Thickness(0, 1, 0, 1),
+                Margin = new Avalonia.Thickness(0, 1, 0, 1),
                 LineHeight = 19
             };
-            paragraph.Inlines.Add(new System.Windows.Documents.Run($"{DateTime.Now:HH:mm:ss}")
+            paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run($"{DateTime.Now:HH:mm:ss}")
             {
-                Foreground = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(148, 163, 184)),
-                FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                Foreground = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(148, 163, 184)),
+                FontFamily = new Avalonia.Media.FontFamily("Consolas"),
                 FontSize = 11,
             });
-            paragraph.Inlines.Add(new System.Windows.Documents.Run("    "));
-            paragraph.Inlines.Add(new System.Windows.Documents.Run(message)
+            paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run("    "));
+            paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run(message)
             {
-                Foreground = new System.Windows.Media.SolidColorBrush(accentColor),
-                FontWeight = FontWeights.Bold
+                Foreground = new Avalonia.Media.SolidColorBrush(accentColor),
+                FontWeight = FontWeight.Bold
             });
 
             richTextBox.Document.Blocks.Add(paragraph);
@@ -3298,7 +3162,7 @@ namespace WpfApp1
             if (string.IsNullOrWhiteSpace(avbRoot))
             {
                 AppendAutorootLog("未找到AVB私钥目录", "red");
-                System.Windows.MessageBox.Show("未找到AVB私钥目录，请确认程序目录或项目根目录存在 avbtool\\tools\\pem。", "AVB签名", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show("未找到AVB私钥目录，请确认程序目录或项目根目录存在 avbtool\\tools\\pem。", "AVB签名", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
@@ -3308,7 +3172,7 @@ namespace WpfApp1
                 return;
             }
 
-            var startButton = this.FindName("AvbStartSignButton") as System.Windows.Controls.Button;
+            var startButton = this.FindName("AvbStartSignButton") as Avalonia.Controls.Button;
             if (startButton != null) startButton.IsEnabled = false;
 
             try
@@ -3398,9 +3262,9 @@ namespace WpfApp1
             File.Copy(fullSourcePath, fullOutputPath, true);
         }
 
-        private void SelectAvbImageFile(System.Windows.Controls.TextBox target, string displayName)
+        private void SelectAvbImageFile(Avalonia.Controls.TextBox target, string displayName)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog
+            var dialog = new WpfCompat.OpenFileDialog
             {
                 Title = $"选择 {displayName}",
                 Filter = "Android镜像 (*.img)|*.img|所有文件 (*.*)|*.*",
@@ -3482,7 +3346,7 @@ namespace WpfApp1
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             {
-                System.Windows.MessageBox.Show($"请先选择 {displayName}。", "AVB签名", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show($"请先选择 {displayName}。", "AVB签名", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
 
@@ -3505,23 +3369,23 @@ namespace WpfApp1
             var isNewAospMode = IsAvbNewAospMode();
             if (AvbChainedFilePanel != null)
             {
-                AvbChainedFilePanel.Visibility = isChainedMode && !isNewAospMode
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+                AvbChainedFilePanel.IsVisible = isChainedMode && !isNewAospMode
+                    ? true
+                    : false;
             }
 
             if (AvbNonChainedFilePanel != null)
             {
-                AvbNonChainedFilePanel.Visibility = !isChainedMode && !isNewAospMode
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+                AvbNonChainedFilePanel.IsVisible = !isChainedMode && !isNewAospMode
+                    ? true
+                    : false;
             }
 
             if (AvbNewAospFilePanel != null)
             {
-                AvbNewAospFilePanel.Visibility = isNewAospMode
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+                AvbNewAospFilePanel.IsVisible = isNewAospMode
+                    ? true
+                    : false;
             }
 
         }
@@ -3538,7 +3402,7 @@ namespace WpfApp1
         private string ResolveAvbToolRoot()
         {
             var candidates = new List<string>();
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            var baseDir = AppPaths.Data;
             candidates.Add(Path.Combine(baseDir, "avbtool"));
 
             var dir = new DirectoryInfo(baseDir);
@@ -3569,7 +3433,7 @@ namespace WpfApp1
             }
         }
 
-        private void UploadWebsiteLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        private void UploadWebsiteLink_RequestNavigate(object sender, WpfCompat.RequestNavigateEventArgs e)
         {
             try
             {
@@ -3593,7 +3457,7 @@ namespace WpfApp1
         private void ChkFastboot_Checked(object sender, RoutedEventArgs e)
         {
             // chkFastboot选中时，取消chkFastbootD的选中状态
-            var chkFastbootD = this.FindName("chkFastbootD") as System.Windows.Controls.CheckBox;
+            var chkFastbootD = this.FindName("chkFastbootD") as Avalonia.Controls.CheckBox;
             if (chkFastbootD != null)
             {
                 chkFastbootD.IsChecked = false;
@@ -3609,7 +3473,7 @@ namespace WpfApp1
         private void ChkFastbootD_Checked(object sender, RoutedEventArgs e)
         {
             // chkFastbootD选中时，取消chkFastboot的选中状态
-            var chkFastboot = this.FindName("chkFastboot") as System.Windows.Controls.CheckBox;
+            var chkFastboot = this.FindName("chkFastboot") as Avalonia.Controls.CheckBox;
             if (chkFastboot != null)
             {
                 chkFastboot.IsChecked = false;
@@ -3644,24 +3508,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Visible;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = true;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("SystemZone");
@@ -3704,24 +3568,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Visible;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = true;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("AppManagement");
@@ -3753,24 +3617,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Visible;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = true;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("AndroidGeneral");
@@ -3801,30 +3665,30 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Visible;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = true;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             UpdateButtonStates("EdlFlash");
             currentView = "EdlFlash";
-            Dispatcher.BeginInvoke(
+            UiDispatcher.Current.BeginInvoke(
                 new Action(StartEdlCloudLoaderRefresh),
-                System.Windows.Threading.DispatcherPriority.Background);
+                Avalonia.Threading.DispatcherPriority.Background);
         }
 
         // 读取应用列表按钮点击事件：执行 adb shell pm list packages 并填充可勾选列表
@@ -3832,12 +3696,12 @@ namespace WpfApp1
         {
             try
             {
-                var readButton = sender as System.Windows.Controls.Button;
+                var readButton = sender as Avalonia.Controls.Button;
                 if (readButton != null) readButton.IsEnabled = false;
 
                 // 根据两个开关状态决定筛选：系统应用(-s) 或 第三方(-3)
-                var thirdPartyToggle = this.FindName("AppListSwitchToggle") as System.Windows.Controls.Primitives.ToggleButton;
-                var systemToggle = this.FindName("AppListSwitchToggle复制__C_") as System.Windows.Controls.Primitives.ToggleButton;
+                var thirdPartyToggle = this.FindName("AppListSwitchToggle") as Avalonia.Controls.Primitives.ToggleButton;
+                var systemToggle = this.FindName("AppListSwitchToggle复制__C_") as Avalonia.Controls.Primitives.ToggleButton;
                 string cmd =
                     (systemToggle?.IsChecked == true) ? "shell pm list packages -s" :
                     (thirdPartyToggle?.IsChecked == true) ? "shell pm list packages -3" :
@@ -3867,14 +3731,14 @@ namespace WpfApp1
                 }
 
                 // 根据当前搜索关键词应用过滤（已改用 TextBox）
-                var searchTextBox = this.FindName("AppPackageSearchComboBox") as System.Windows.Controls.TextBox;
+                var searchTextBox = this.FindName("AppPackageSearchComboBox") as Avalonia.Controls.TextBox;
                 ApplyAppPackageFilter(searchTextBox?.Text ?? string.Empty);
 
                 var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
                 if (appListDataGrid != null)
                 {
-                    appListDataGrid.ItemsSource = AppPackages;
-                    appListDataGrid.Items.Refresh();
+                    appListDataGrid.ItemsSource = CollectionViewSource.GetDefaultView(AppPackages);
+                    appListDataGrid.RefreshItems();
                     if (AppPackages.Count > 0)
                     {
                         appListDataGrid.ScrollIntoView(AppPackages[0]);
@@ -3903,10 +3767,10 @@ namespace WpfApp1
                     // 可能的本地 aapt-arm-pie 路径
                     var possibleAaptPaths = new List<string>
                     {
-                        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "aapt-arm-pie"),
+                        Path.Combine(AppPaths.Resources, "aapt-arm-pie"),
                         Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? "", "aapt-arm-pie"),
-                        Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "SmartTool", "aapt-arm-pie")),
-                        Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "aapt-arm-pie")),
+                        Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "SmartTool", "aapt-arm-pie")),
+                        Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "aapt-arm-pie")),
                         "C\\Users\\pcnb1\\Desktop\\Debug\\aapt-arm-pie"
                     };
 
@@ -3968,12 +3832,12 @@ namespace WpfApp1
                                 item.Version = string.IsNullOrWhiteSpace(parsedVersion) ? item.Version : parsedVersion;
 
                                 if (appListDataGrid != null && i % 10 == 0)
-                                    appListDataGrid.Items.Refresh();
+                                    appListDataGrid.RefreshItems();
                             }
                         }
 
                         if (appListDataGrid != null)
-                            appListDataGrid.Items.Refresh();
+                            appListDataGrid.RefreshItems();
 
                         AppendAppManagementLog("应用名称与版本解析完成");
                     }
@@ -3995,13 +3859,13 @@ namespace WpfApp1
                 var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
                 if (appListDataGrid != null)
                 {
-                    appListDataGrid.ItemsSource = AppPackages;
-                    appListDataGrid.Items.Refresh();
+                    appListDataGrid.ItemsSource = CollectionViewSource.GetDefaultView(AppPackages);
+                    appListDataGrid.RefreshItems();
                 }
             }
             finally
             {
-                var readButton = sender as System.Windows.Controls.Button;
+                var readButton = sender as Avalonia.Controls.Button;
                 if (readButton != null) readButton.IsEnabled = true;
             }
         }
@@ -4016,7 +3880,7 @@ namespace WpfApp1
             var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
             if (appListDataGrid != null)
             {
-                appListDataGrid.Items.Refresh();
+                appListDataGrid.RefreshItems();
             }
         }
 
@@ -4029,14 +3893,14 @@ namespace WpfApp1
             var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
             if (appListDataGrid != null)
             {
-                appListDataGrid.Items.Refresh();
+                appListDataGrid.RefreshItems();
             }
         }
 
         // 互斥：第三方开关被勾选时，关闭系统开关
         private void AppListThirdPartyToggle_Checked(object sender, RoutedEventArgs e)
         {
-            var systemToggle = this.FindName("AppListSwitchToggle复制__C_") as System.Windows.Controls.Primitives.ToggleButton;
+            var systemToggle = this.FindName("AppListSwitchToggle复制__C_") as Avalonia.Controls.Primitives.ToggleButton;
             if (systemToggle != null && systemToggle.IsChecked == true)
             {
                 systemToggle.IsChecked = false;
@@ -4046,7 +3910,7 @@ namespace WpfApp1
         // 互斥：系统开关被勾选时，关闭第三方开关
         private void AppListSystemToggle_Checked(object sender, RoutedEventArgs e)
         {
-            var thirdPartyToggle = this.FindName("AppListSwitchToggle") as System.Windows.Controls.Primitives.ToggleButton;
+            var thirdPartyToggle = this.FindName("AppListSwitchToggle") as Avalonia.Controls.Primitives.ToggleButton;
             if (thirdPartyToggle != null && thirdPartyToggle.IsChecked == true)
             {
                 thirdPartyToggle.IsChecked = false;
@@ -4054,11 +3918,11 @@ namespace WpfApp1
         }
 
         // 搜索框按键事件：根据关键字过滤包名
-        private void AppPackageSearchComboBox_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+        private void AppPackageSearchComboBox_KeyUp(object sender, Avalonia.Input.KeyEventArgs e)
         {
             try
             {
-                var textBox = sender as System.Windows.Controls.TextBox;
+                var textBox = sender as Avalonia.Controls.TextBox;
                 string keyword = textBox?.Text ?? string.Empty;
                 ApplyAppPackageFilter(keyword);
             }
@@ -4070,10 +3934,10 @@ namespace WpfApp1
         {
             try
             {
-                var logBox = this.FindName("AppManagementLogTextBox") as System.Windows.Controls.TextBox;
+                var logBox = this.FindName("AppManagementLogTextBox") as Avalonia.Controls.TextBox;
                 if (logBox != null)
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         string line = $"[{DateTime.Now:HH:mm:ss}] {message}";
                         if (!string.IsNullOrEmpty(logBox.Text))
@@ -4104,7 +3968,7 @@ namespace WpfApp1
                     return;
                 }
 
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = false;
 
                 AddLogMessage("信息", $"开始卸载 {selectedPackages.Count} 个已选应用...");
@@ -4132,7 +3996,7 @@ namespace WpfApp1
 
                 // 刷新 DataGrid 展示状态
                 var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
-                appListDataGrid?.Items.Refresh();
+                appListDataGrid?.RefreshItems();
 
                 AddLogMessage("成功", "已完成卸载操作。");
                 AppendAppManagementLog("已完成卸载操作");
@@ -4142,7 +4006,7 @@ namespace WpfApp1
             catch (Exception ex)
             {
                 AddLogMessage("错误", $"卸载过程中发生异常: {ex.Message}");
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = true;
             }
         }
@@ -4163,7 +4027,7 @@ namespace WpfApp1
                     return;
                 }
 
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = false;
 
                 AddLogMessage("信息", $"开始冻结 {selectedPackages.Count} 个已选应用...");
@@ -4223,7 +4087,7 @@ namespace WpfApp1
                     if (item != null) item.IsSelected = false;
                 }
                 var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
-                appListDataGrid?.Items.Refresh();
+                appListDataGrid?.RefreshItems();
 
                 if (button != null) button.IsEnabled = true;
             }
@@ -4231,7 +4095,7 @@ namespace WpfApp1
             {
                 AddLogMessage("错误", $"冻结过程中发生异常: {ex.Message}");
                 AppendAppManagementLog($"冻结过程中发生异常: {ex.Message}");
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = true;
             }
         }
@@ -4252,7 +4116,7 @@ namespace WpfApp1
                     return;
                 }
 
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = false;
 
                 AddLogMessage("信息", $"开始解冻 {selectedPackages.Count} 个已选应用...");
@@ -4311,7 +4175,7 @@ namespace WpfApp1
                     if (item != null) item.IsSelected = false;
                 }
                 var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
-                appListDataGrid?.Items.Refresh();
+                appListDataGrid?.RefreshItems();
 
                 if (button != null) button.IsEnabled = true;
             }
@@ -4319,7 +4183,7 @@ namespace WpfApp1
             {
                 AddLogMessage("错误", $"解冻过程中发生异常: {ex.Message}");
                 AppendAppManagementLog($"解冻过程中发生异常: {ex.Message}");
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = true;
             }
         }
@@ -4327,7 +4191,7 @@ namespace WpfApp1
         // 查看冻结应用按钮点击事件：读取已禁用（冻结）的包名并统计数量
         private async void ViewDisabledAppsButton_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as System.Windows.Controls.Button;
+            var button = sender as Avalonia.Controls.Button;
             if (button != null) button.IsEnabled = false;
             try
             {
@@ -4355,15 +4219,15 @@ namespace WpfApp1
                 }
 
                 // 应用当前搜索关键字过滤
-                var searchTextBox = this.FindName("AppPackageSearchComboBox") as System.Windows.Controls.TextBox;
+                var searchTextBox = this.FindName("AppPackageSearchComboBox") as Avalonia.Controls.TextBox;
                 ApplyAppPackageFilter(searchTextBox?.Text ?? string.Empty);
 
                 // 刷新DataGrid显示
                 var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
                 if (appListDataGrid != null)
                 {
-                    appListDataGrid.ItemsSource = AppPackages;
-                    appListDataGrid.Items.Refresh();
+                    appListDataGrid.ItemsSource = CollectionViewSource.GetDefaultView(AppPackages);
+                    appListDataGrid.RefreshItems();
                     if (AppPackages.Count > 0)
                     {
                         appListDataGrid.ScrollIntoView(AppPackages[0]);
@@ -4376,10 +4240,10 @@ namespace WpfApp1
                     AppendAppManagementLog("正在解析冻结应用信息…");
                     var possibleAaptPaths = new List<string>
                     {
-                        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "aapt-arm-pie"),
+                        Path.Combine(AppPaths.Resources, "aapt-arm-pie"),
                         Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? "", "aapt-arm-pie"),
-                        Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "SmartTool", "aapt-arm-pie")),
-                        Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "aapt-arm-pie")),
+                        Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "SmartTool", "aapt-arm-pie")),
+                        Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "aapt-arm-pie")),
                         "C\\Users\\pcnb1\\Desktop\\Debug\\aapt-arm-pie"
                     };
 
@@ -4437,11 +4301,11 @@ namespace WpfApp1
                                 item.Version = string.IsNullOrWhiteSpace(parsedVersion) ? item.Version : parsedVersion;
 
                                 if (appListDataGrid != null && i % 10 == 0)
-                                    appListDataGrid.Items.Refresh();
+                                    appListDataGrid.RefreshItems();
                             }
                         }
 
-                        appListDataGrid?.Items.Refresh();
+                        appListDataGrid?.RefreshItems();
                         AppendAppManagementLog("冻结应用名称与版本解析完成");
                     }
                     else
@@ -4464,8 +4328,8 @@ namespace WpfApp1
                 var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
                 if (appListDataGrid != null)
                 {
-                    appListDataGrid.ItemsSource = AppPackages;
-                    appListDataGrid.Items.Refresh();
+                    appListDataGrid.ItemsSource = CollectionViewSource.GetDefaultView(AppPackages);
+                    appListDataGrid.RefreshItems();
                 }
                 AppendAppManagementLog($"读取冻结应用失败: {ex.Message}");
             }
@@ -4491,16 +4355,16 @@ namespace WpfApp1
                     return;
                 }
 
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = false;
 
                 // 选择保存目录
-                using (var dialog = new System.Windows.Forms.FolderBrowserDialog())
+                using (var dialog = new WpfCompat.FolderBrowserDialog())
                 {
                     dialog.Description = "选择保存APK的文件夹";
                     dialog.ShowNewFolderButton = true;
                     var result = dialog.ShowDialog();
-                    if (result != System.Windows.Forms.DialogResult.OK)
+                    if (result != WpfCompat.DialogResult.OK)
                     {
                         AppendAppManagementLog("用户取消了保存路径选择");
                         if (button != null) button.IsEnabled = true;
@@ -4579,7 +4443,7 @@ namespace WpfApp1
             }
             finally
             {
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = true;
             }
         }
@@ -4599,7 +4463,7 @@ namespace WpfApp1
         {
             try
             {
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = false;
 
                 AppendAppManagementLog("正在冻结系统更新 (com.android.updater)…");
@@ -4629,7 +4493,7 @@ namespace WpfApp1
         {
             try
             {
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null) button.IsEnabled = false;
 
                 AppendAppManagementLog("正在恢复系统更新 (com.android.updater)…");
@@ -4666,7 +4530,7 @@ namespace WpfApp1
         // 清除应用数据：针对在表格中勾选的应用逐个执行 pm clear
         private async void ClearAppDataButton_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as System.Windows.Controls.Button;
+            var button = sender as Avalonia.Controls.Button;
             if (button != null) button.IsEnabled = false;
             try
             {
@@ -4732,7 +4596,7 @@ namespace WpfApp1
         // 应用包名过滤
         private void ApplyAppPackageFilter(string keyword)
         {
-            ICollectionView view = CollectionViewSource.GetDefaultView(AppPackages);
+            var view = CollectionViewSource.GetDefaultView(AppPackages);
             if (view == null) return;
 
             if (string.IsNullOrWhiteSpace(keyword))
@@ -4755,7 +4619,7 @@ namespace WpfApp1
 
             // 刷新数据网格显示
             var appListDataGrid = this.FindName("AppListDataGrid") as DataGrid;
-            appListDataGrid?.Items.Refresh();
+            appListDataGrid?.RefreshItems();
         }
 
         // 复制包名按钮点击事件：复制已勾选的包名到剪贴板，并记录日志数量
@@ -4778,7 +4642,7 @@ namespace WpfApp1
                     ? selectedPackages[0]
                     : string.Join("|", selectedPackages);
 
-                System.Windows.Clipboard.SetText(textToCopy);
+                WpfCompat.Clipboard.SetText(textToCopy);
                 AppendAppManagementLog($"成功复制了 {selectedPackages.Count} 个包名");
             }
             catch (Exception ex)
@@ -4790,9 +4654,9 @@ namespace WpfApp1
         // 根据设备连接状态更新分区操作按钮状态
         private void UpdatePartitionButtonStates()
         {
-            var readPartitionButton = this.FindName("ReadPartitionButton") as System.Windows.Controls.Button;
-            var backupBasebandButton = this.FindName("BackupBasebandButton") as System.Windows.Controls.Button;
-            var backupGptButton = this.FindName("BackupGptButton") as System.Windows.Controls.Button;
+            var readPartitionButton = this.FindName("ReadPartitionButton") as Avalonia.Controls.Button;
+            var backupBasebandButton = this.FindName("BackupBasebandButton") as Avalonia.Controls.Button;
+            var backupGptButton = this.FindName("BackupGptButton") as Avalonia.Controls.Button;
             
             if (readPartitionButton != null && backupBasebandButton != null && backupGptButton != null)
             {
@@ -4806,9 +4670,9 @@ namespace WpfApp1
             }
         }
 
-        private void PartitionSearchComboBox_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+        private void PartitionSearchComboBox_KeyUp(object sender, Avalonia.Input.KeyEventArgs e)
         {
-            var comboBox = sender as System.Windows.Controls.ComboBox;
+            var comboBox = sender as Avalonia.Controls.ComboBox;
             if (comboBox == null || allPartitions == null) return;
 
             var searchText = comboBox.Text;
@@ -4835,14 +4699,14 @@ namespace WpfApp1
             }
         }
 
-        private void PartitionSearchComboBox_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
+        private void PartitionSearchComboBox_PreviewTextInput(object sender, Avalonia.Input.TextInputEventArgs e)
         {
             // 允许文本输入
         }
 
         private void PartitionSearchComboBox_DropDownOpened(object sender, System.EventArgs e)
         {
-            var comboBox = sender as System.Windows.Controls.ComboBox;
+            var comboBox = sender as Avalonia.Controls.ComboBox;
             if (comboBox == null || allPartitions == null) return;
 
             // 如果没有搜索文本，显示所有分区
@@ -4852,15 +4716,15 @@ namespace WpfApp1
             }
         }
 
-        private void PartitionSearchComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        private void PartitionSearchComboBox_SelectionChanged(object sender, Avalonia.Controls.SelectionChangedEventArgs e)
         {
-            var comboBox = sender as System.Windows.Controls.ComboBox;
-            var dataGrid = this.FindName("PartitionTableDataGrid") as System.Windows.Controls.DataGrid;
+            var comboBox = sender as Avalonia.Controls.ComboBox;
+            var dataGrid = this.FindName("PartitionTableDataGrid") as Avalonia.Controls.DataGrid;
             
             if (comboBox?.SelectedItem is PartitionInfo selectedPartition && dataGrid != null)
             {
                 // 找到选中的分区在DataGrid容器中的位置
-                if (dataGrid.ItemsSource is System.Collections.ObjectModel.ObservableCollection<PartitionInfo> partitions)
+                if (dataGrid.SourceItems() is System.Collections.ObjectModel.ObservableCollection<PartitionInfo> partitions)
                 {
                     var targetPartition = partitions.FirstOrDefault(p => p.PartitionName == selectedPartition.PartitionName);
                     if (targetPartition != null)
@@ -4883,25 +4747,23 @@ namespace WpfApp1
 
         private void PartitionSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (sender is not System.Windows.Controls.TextBox searchTextBox ||
+            if (sender is not Avalonia.Controls.TextBox searchTextBox ||
                 PartitionTableDataGrid?.ItemsSource == null)
             {
                 return;
             }
 
             string keyword = searchTextBox.Text.Trim();
-            ICollectionView view = CollectionViewSource.GetDefaultView(PartitionTableDataGrid.ItemsSource);
-            view.Filter = string.IsNullOrWhiteSpace(keyword)
+            PartitionTableDataGrid.SetFilter(string.IsNullOrWhiteSpace(keyword)
                 ? null
                 : item => item is PartitionInfo partition &&
-                          partition.PartitionName.Contains(keyword, StringComparison.OrdinalIgnoreCase);
-            view.Refresh();
+                          partition.PartitionName.Contains(keyword, StringComparison.OrdinalIgnoreCase));
         }
 
-        private void PartitionSearchTextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        private void PartitionSearchTextBox_KeyDown(object sender, Avalonia.Input.KeyEventArgs e)
         {
-            if (e.Key == System.Windows.Input.Key.Escape &&
-                sender is System.Windows.Controls.TextBox searchTextBox &&
+            if (e.Key == Avalonia.Input.Key.Escape &&
+                sender is Avalonia.Controls.TextBox searchTextBox &&
                 !string.IsNullOrEmpty(searchTextBox.Text))
             {
                 searchTextBox.Clear();
@@ -4925,7 +4787,7 @@ namespace WpfApp1
                 }
                 // 如果输出为空，说明设备在adb界面，不需要执行fastboot命令
                 
-                // 在所有重启命令执行完成后终止adb.exe和fastboot.exe进程
+                // 在所有重启命令执行完成后终止adb和fastboot进程
                 await KillAllAdbAndFastbootProcesses();
             }
             catch (Exception ex)
@@ -4949,7 +4811,7 @@ namespace WpfApp1
                 }
                 // 如果输出为空，说明设备在adb界面，不需要执行fastboot命令
                 
-                // 在所有重启命令执行完成后终止adb.exe和fastboot.exe进程
+                // 在所有重启命令执行完成后终止adb和fastboot进程
                 await KillAllAdbAndFastbootProcesses();
             }
             catch (Exception ex)
@@ -4973,7 +4835,7 @@ namespace WpfApp1
                 }
                 // 如果输出为空，说明设备在adb界面，不需要执行fastboot命令
                 
-                // 在所有重启命令执行完成后终止adb.exe和fastboot.exe进程
+                // 在所有重启命令执行完成后终止adb和fastboot进程
                 await KillAllAdbAndFastbootProcesses();
             }
             catch (Exception ex)
@@ -4997,7 +4859,7 @@ namespace WpfApp1
                 }
                 // 如果输出为空，说明设备在adb界面，不需要执行fastboot命令
                 
-                // 在所有重启命令执行完成后终止adb.exe和fastboot.exe进程
+                // 在所有重启命令执行完成后终止adb和fastboot进程
                 await KillAllAdbAndFastbootProcesses();
             }
             catch (Exception ex)
@@ -5021,7 +4883,7 @@ namespace WpfApp1
                 }
                 // 如果输出为空，说明设备在adb界面，不需要执行fastboot命令
                 
-                // 在所有重启命令执行完成后终止adb.exe和fastboot.exe进程
+                // 在所有重启命令执行完成后终止adb和fastboot进程
                 await KillAllAdbAndFastbootProcesses();
             }
             catch (Exception ex)
@@ -5037,7 +4899,7 @@ namespace WpfApp1
                 string fastbootPath = GetFastbootPath();
                 if (string.IsNullOrEmpty(fastbootPath))
                 {
-                    System.Windows.MessageBox.Show("错误：未找到fastboot工具", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("错误：未找到fastboot工具", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
@@ -5045,7 +4907,7 @@ namespace WpfApp1
                 string deviceCheckResult = await ExecuteFastbootCommand(fastbootPath, "devices");
                 if (string.IsNullOrEmpty(deviceCheckResult) || !deviceCheckResult.Contains("fastboot"))
                 {
-                    System.Windows.MessageBox.Show("请在Fastboot模式下使用此功能", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    WpfCompat.MessageBox.Show("请在Fastboot模式下使用此功能", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -5054,7 +4916,7 @@ namespace WpfApp1
                 
                 if (string.IsNullOrEmpty(currentSlotOutput))
                 {
-                    System.Windows.MessageBox.Show("无法获取当前槽位信息", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("无法获取当前槽位信息", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
@@ -5063,7 +4925,7 @@ namespace WpfApp1
                 
                 if (string.IsNullOrEmpty(currentSlot))
                 {
-                    System.Windows.MessageBox.Show("无法解析当前槽位信息", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("无法解析当前槽位信息", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
@@ -5079,7 +4941,7 @@ namespace WpfApp1
                 }
                 else
                 {
-                    System.Windows.MessageBox.Show($"未知的槽位: {currentSlot}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show($"未知的槽位: {currentSlot}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
@@ -5110,7 +4972,7 @@ namespace WpfApp1
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"切换槽位时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"切换槽位时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -5119,7 +4981,7 @@ namespace WpfApp1
             string currentSlotText = $"{currentSlot.ToUpperInvariant()}槽";
             string targetSlotText = $"{targetSlot.ToUpperInvariant()}槽";
 
-            var dialog = new System.Windows.Window
+            var dialog = new WpfCompat.WpfWindow
             {
                 Title = "切换槽位",
                 Width = 430,
@@ -5128,24 +4990,24 @@ namespace WpfApp1
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
-                Background = System.Windows.Media.Brushes.White,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI")
+                Background = Avalonia.Media.Brushes.White,
+                FontFamily = new Avalonia.Media.FontFamily("Microsoft YaHei UI")
             };
 
-            var root = new System.Windows.Controls.Grid
+            var root = new Avalonia.Controls.Grid
             {
                 Margin = new Thickness(24, 20, 24, 18)
             };
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = GridLength.Auto });
 
-            var headingPanel = new System.Windows.Controls.StackPanel();
+            var headingPanel = new Avalonia.Controls.StackPanel();
             headingPanel.Children.Add(new TextBlock
             {
                 Text = "请确认本次槽位切换",
                 FontSize = 17,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(38, 49, 66))
             });
             headingPanel.Children.Add(new TextBlock
@@ -5155,94 +5017,94 @@ namespace WpfApp1
                 FontSize = 12,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(100, 116, 139))
             });
-            System.Windows.Controls.Grid.SetRow(headingPanel, 0);
+            Avalonia.Controls.Grid.SetRow(headingPanel, 0);
             root.Children.Add(headingPanel);
 
-            var slotGrid = new System.Windows.Controls.Grid();
-            slotGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+            var slotGrid = new Avalonia.Controls.Grid();
+            slotGrid.ColumnDefinitions.Add(new Avalonia.Controls.ColumnDefinition
             {
                 Width = new GridLength(1, GridUnitType.Star)
             });
-            slotGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+            slotGrid.ColumnDefinitions.Add(new Avalonia.Controls.ColumnDefinition
             {
                 Width = new GridLength(48)
             });
-            slotGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+            slotGrid.ColumnDefinitions.Add(new Avalonia.Controls.ColumnDefinition
             {
                 Width = new GridLength(1, GridUnitType.Star)
             });
 
-            var currentPanel = new System.Windows.Controls.StackPanel
+            var currentPanel = new Avalonia.Controls.StackPanel
             {
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
             currentPanel.Children.Add(new TextBlock
             {
                 Text = "当前槽位",
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 FontSize = 12,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(100, 116, 139))
             });
             currentPanel.Children.Add(new TextBlock
             {
                 Text = currentSlotText,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 Margin = new Thickness(0, 5, 0, 0),
                 FontSize = 16,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 65, 85))
             });
-            System.Windows.Controls.Grid.SetColumn(currentPanel, 0);
+            Avalonia.Controls.Grid.SetColumn(currentPanel, 0);
             slotGrid.Children.Add(currentPanel);
 
             var arrow = new TextBlock
             {
                 Text = "→",
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 FontSize = 20,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(148, 163, 184))
             };
-            System.Windows.Controls.Grid.SetColumn(arrow, 1);
+            Avalonia.Controls.Grid.SetColumn(arrow, 1);
             slotGrid.Children.Add(arrow);
 
-            var targetPanel = new System.Windows.Controls.StackPanel
+            var targetPanel = new Avalonia.Controls.StackPanel
             {
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
             targetPanel.Children.Add(new TextBlock
             {
                 Text = "目标槽位",
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 FontSize = 12,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(100, 116, 139))
             });
             targetPanel.Children.Add(new TextBlock
             {
                 Text = targetSlotText,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 Margin = new Thickness(0, 5, 0, 0),
                 FontSize = 16,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(124, 58, 237))
             });
-            System.Windows.Controls.Grid.SetColumn(targetPanel, 2);
+            Avalonia.Controls.Grid.SetColumn(targetPanel, 2);
             slotGrid.Children.Add(targetPanel);
 
-            var contentPanel = new System.Windows.Controls.StackPanel();
+            var contentPanel = new Avalonia.Controls.StackPanel();
             contentPanel.Children.Add(slotGrid);
             contentPanel.Children.Add(new TextBlock
             {
                 Text = "请确认目标槽位包含可正常启动的系统。",
                 Margin = new Thickness(0, 14, 0, 0),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 FontSize = 12,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(217, 119, 6))
             });
 
-            var contentBorder = new System.Windows.Controls.Border
+            var contentBorder = new Avalonia.Controls.Border
             {
                 Margin = new Thickness(0, 14, 0, 14),
                 Padding = new Thickness(16, 15, 16, 14),
@@ -5252,40 +5114,40 @@ namespace WpfApp1
                 Background = new SolidColorBrush(MediaColor.FromRgb(250, 251, 253)),
                 Child = contentPanel
             };
-            System.Windows.Controls.Grid.SetRow(contentBorder, 1);
+            Avalonia.Controls.Grid.SetRow(contentBorder, 1);
             root.Children.Add(contentBorder);
 
-            var buttonPanel = new System.Windows.Controls.StackPanel
+            var buttonPanel = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
             };
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 86,
                 Height = 32,
                 Margin = new Thickness(0, 0, 10, 0),
-                Background = System.Windows.Media.Brushes.White,
+                Background = Avalonia.Media.Brushes.White,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(71, 85, 105)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(203, 213, 225)),
                 IsCancel = true
             };
-            var confirmButton = new System.Windows.Controls.Button
+            var confirmButton = new Avalonia.Controls.Button
             {
                 Content = "确认切换",
                 Width = 96,
                 Height = 32,
                 Background = new SolidColorBrush(MediaColor.FromRgb(190, 112, 225)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(190, 112, 225)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Foreground = Avalonia.Media.Brushes.White,
                 IsDefault = true
             };
             cancelButton.Click += (_, _) => dialog.DialogResult = false;
             confirmButton.Click += (_, _) => dialog.DialogResult = true;
             buttonPanel.Children.Add(cancelButton);
             buttonPanel.Children.Add(confirmButton);
-            System.Windows.Controls.Grid.SetRow(buttonPanel, 2);
+            Avalonia.Controls.Grid.SetRow(buttonPanel, 2);
             root.Children.Add(buttonPanel);
 
             dialog.Content = root;
@@ -5301,7 +5163,7 @@ namespace WpfApp1
             string currentSlotText = $"{currentSlot.ToUpperInvariant()}槽";
             string targetSlotText = $"{targetSlot.ToUpperInvariant()}槽";
 
-            var dialog = new System.Windows.Window
+            var dialog = new WpfCompat.WpfWindow
             {
                 Title = succeeded ? "槽位切换完成" : "槽位切换失败",
                 Width = 430,
@@ -5310,11 +5172,11 @@ namespace WpfApp1
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
-                Background = System.Windows.Media.Brushes.White,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI")
+                Background = Avalonia.Media.Brushes.White,
+                FontFamily = new Avalonia.Media.FontFamily("Microsoft YaHei UI")
             };
 
-            var root = new System.Windows.Controls.StackPanel
+            var root = new Avalonia.Controls.StackPanel
             {
                 Margin = new Thickness(24, 20, 24, 18)
             };
@@ -5322,28 +5184,28 @@ namespace WpfApp1
             {
                 Text = succeeded ? "槽位切换成功" : "槽位切换未完成",
                 FontSize = 17,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(38, 49, 66))
             });
 
-            var contentPanel = new System.Windows.Controls.StackPanel();
+            var contentPanel = new Avalonia.Controls.StackPanel();
             if (succeeded)
             {
                 var slotTransition = new TextBlock
                 {
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                     FontSize = 16,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 };
-                slotTransition.Inlines.Add(new System.Windows.Documents.Run(currentSlotText)
+                slotTransition.Inlines.Add(new Avalonia.Controls.Documents.Run(currentSlotText)
                 {
                     Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 65, 85))
                 });
-                slotTransition.Inlines.Add(new System.Windows.Documents.Run("   →   ")
+                slotTransition.Inlines.Add(new Avalonia.Controls.Documents.Run("   →   ")
                 {
                     Foreground = new SolidColorBrush(MediaColor.FromRgb(148, 163, 184))
                 });
-                slotTransition.Inlines.Add(new System.Windows.Documents.Run(targetSlotText)
+                slotTransition.Inlines.Add(new Avalonia.Controls.Documents.Run(targetSlotText)
                 {
                     Foreground = new SolidColorBrush(MediaColor.FromRgb(124, 58, 237))
                 });
@@ -5352,7 +5214,7 @@ namespace WpfApp1
                 {
                     Text = $"设备将在下次启动时使用 {targetSlotText}。",
                     Margin = new Thickness(0, 12, 0, 0),
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                     FontSize = 12,
                     Foreground = new SolidColorBrush(MediaColor.FromRgb(100, 116, 139))
                 });
@@ -5377,14 +5239,14 @@ namespace WpfApp1
                     MaxHeight = 58,
                     TextWrapping = TextWrapping.Wrap,
                     TextTrimming = TextTrimming.CharacterEllipsis,
-                    ToolTip = nativeOutput,
-                    FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono,Microsoft YaHei UI,Consolas"),
+                    [ToolTip.TipProperty] = nativeOutput,
+                    FontFamily = new Avalonia.Media.FontFamily("Cascadia Mono,Microsoft YaHei UI,Consolas"),
                     FontSize = 11,
                     Foreground = new SolidColorBrush(MediaColor.FromRgb(220, 38, 38))
                 });
             }
 
-            var contentBorder = new System.Windows.Controls.Border
+            var contentBorder = new Avalonia.Controls.Border
             {
                 Margin = new Thickness(0, 14, 0, 18),
                 Padding = new Thickness(16, 17, 16, 16),
@@ -5396,15 +5258,15 @@ namespace WpfApp1
             };
             root.Children.Add(contentBorder);
 
-            var closeButton = new System.Windows.Controls.Button
+            var closeButton = new Avalonia.Controls.Button
             {
                 Content = succeeded ? "完成" : "确定",
                 Width = 88,
                 Height = 32,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                 Background = new SolidColorBrush(MediaColor.FromRgb(190, 112, 225)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(190, 112, 225)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Foreground = Avalonia.Media.Brushes.White,
                 IsDefault = true,
                 IsCancel = true
             };
@@ -5543,8 +5405,6 @@ namespace WpfApp1
         {
             try
             {
-                IntPtr handle = IntPtr.Zero;
-
                 for (int i = 0; i < 30; i++)
                 {
                     if (process.HasExited)
@@ -5552,9 +5412,7 @@ namespace WpfApp1
                         return;
                     }
 
-                    process.Refresh();
-                    handle = process.MainWindowHandle;
-                    if (handle != IntPtr.Zero && IsWindow(handle))
+                    if (NativeWindows.BoundsOf(process.Id) != null)
                     {
                         break;
                     }
@@ -5562,12 +5420,12 @@ namespace WpfApp1
                     await Task.Delay(200);
                 }
 
-                if (handle == IntPtr.Zero || !IsWindow(handle))
+                if (NativeWindows.BoundsOf(process.Id) == null)
                 {
                     return;
                 }
 
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (!IsScrcpyControlBarEnabled())
                     {
@@ -5575,10 +5433,8 @@ namespace WpfApp1
                         return;
                     }
 
-                    scrcpyMainWindowHandle = handle;
-                    RegisterScrcpyLocationChangeHook((uint)process.Id);
+                    scrcpyWindowProcessId = process.Id;
                     EnsureScrcpyControlBarWindow();
-                    ClearScrcpyWindowTopMost();
                     UpdateScrcpyControlBarPosition();
                     scrcpyControlBarWindow?.Show();
                     StartScrcpyControlBarTimer();
@@ -5608,7 +5464,7 @@ namespace WpfApp1
             var buttonPanel = new StackPanel
             {
                 Orientation = WpfOrientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
             };
 
             buttonPanel.Children.Add(CreateScrcpyControlBarButton("多任务", "icon_多任务.svg", async () => await SendMirrorNavigationKeyAsync(187, true)));
@@ -5617,7 +5473,7 @@ namespace WpfApp1
 
             container.Child = buttonPanel;
 
-            scrcpyControlBarWindow = new Window
+            scrcpyControlBarWindow = new WpfWindow
             {
                 Width = 292,
                 Height = 58,
@@ -5637,14 +5493,14 @@ namespace WpfApp1
             };
         }
 
-        private System.Windows.Controls.Button CreateScrcpyControlBarButton(string text, string iconFileName, Func<Task> onClick)
+        private Avalonia.Controls.Button CreateScrcpyControlBarButton(string text, string iconFileName, Func<Task> onClick)
         {
-            string iconPath = IOPath.Combine(AppDomain.CurrentDomain.BaseDirectory, "images", iconFileName);
+            string iconPath = IOPath.Combine(AppPaths.Resources, "images", iconFileName);
             var contentPanel = new StackPanel
             {
                 Orientation = WpfOrientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
 
             if (IOFile.Exists(iconPath))
@@ -5661,11 +5517,11 @@ namespace WpfApp1
             contentPanel.Children.Add(new TextBlock
             {
                 Text = text,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Foreground = new SolidColorBrush((MediaColor)MediaColorConverter.ConvertFromString("#FF1F1F1F"))
             });
 
-            var button = new System.Windows.Controls.Button
+            var button = new Avalonia.Controls.Button
             {
                 Content = contentPanel,
                 Width = 82,
@@ -5691,34 +5547,10 @@ namespace WpfApp1
                 }
             };
 
-            button.Style = new Style(typeof(System.Windows.Controls.Button))
-            {
-                Setters =
-                {
-                    new Setter(System.Windows.Controls.Button.TemplateProperty, new ControlTemplate(typeof(System.Windows.Controls.Button))
-                    {
-                        VisualTree = BuildScrcpyControlBarButtonTemplate()
-                    })
-                }
-            };
+            button.CornerRadius = new CornerRadius(8);
+            button.Padding = new Thickness(0);
 
             return button;
-        }
-
-        private FrameworkElementFactory BuildScrcpyControlBarButtonTemplate()
-        {
-            var border = new FrameworkElementFactory(typeof(Border));
-            border.SetBinding(Border.BackgroundProperty, new Binding("Background") { RelativeSource = RelativeSource.TemplatedParent });
-            border.SetBinding(Border.BorderBrushProperty, new Binding("BorderBrush") { RelativeSource = RelativeSource.TemplatedParent });
-            border.SetBinding(Border.BorderThicknessProperty, new Binding("BorderThickness") { RelativeSource = RelativeSource.TemplatedParent });
-            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
-
-            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-            presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
-            presenter.SetValue(FrameworkElement.VerticalAlignmentProperty, System.Windows.VerticalAlignment.Center);
-            border.AppendChild(presenter);
-
-            return border;
         }
 
         private void StartScrcpyControlBarTimer()
@@ -5727,8 +5559,8 @@ namespace WpfApp1
             {
                 scrcpyControlBarTimer = new DispatcherTimer
                 {
-                    // Keep a lightweight fallback in case some location change events are missed.
-                    Interval = TimeSpan.FromMilliseconds(500)
+                    // macOS 不提供其他进程窗口的移动通知，因此定时读取窗口位置。
+                    Interval = TimeSpan.FromMilliseconds(100)
                 };
                 scrcpyControlBarTimer.Tick += (s, e) => UpdateScrcpyControlBarPosition();
             }
@@ -5749,76 +5581,27 @@ namespace WpfApp1
                 return;
             }
 
-            if (scrcpyMainWindowHandle == IntPtr.Zero || !IsWindow(scrcpyMainWindowHandle))
+            if (scrcpyWindowProcessId == 0 || NativeWindows.BoundsOf(scrcpyWindowProcessId) is not { } mirror)
             {
                 scrcpyControlBarWindow.Hide();
                 return;
             }
 
-            if (IsIconic(scrcpyMainWindowHandle) || !GetWindowRect(scrcpyMainWindowHandle, out RECT rect))
-            {
-                scrcpyControlBarWindow.Hide();
-                return;
-            }
-
-            ClearScrcpyWindowTopMost();
-
-            DpiScale dpi = VisualTreeHelper.GetDpi(scrcpyControlBarWindow);
-            double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
-            double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
-            double barWidthDip = scrcpyControlBarWindow.ActualWidth > 0 ? scrcpyControlBarWindow.ActualWidth : scrcpyControlBarWindow.Width;
-            int scrcpyWidthPx = Math.Max(0, rect.Right - rect.Left);
-            int barWidthPx = (int)Math.Round(barWidthDip * scaleX);
-            int gapPx = Math.Max(4, (int)Math.Round(8 * scaleY));
-            int targetLeftPx = rect.Left + Math.Max(0, (scrcpyWidthPx - barWidthPx) / 2);
-            int targetTopPx = rect.Bottom + gapPx;
-
+            const int gap = 8;
+            double barWidth = scrcpyControlBarWindow.Bounds.Width > 0 ? scrcpyControlBarWindow.Bounds.Width : scrcpyControlBarWindow.Width;
+            scrcpyControlBarWindow.Position = new PixelPoint(
+                (int)(mirror.X + Math.Max(0, (mirror.Width - barWidth) / 2)),
+                (int)(mirror.Bottom + gap));
             if (!scrcpyControlBarWindow.IsVisible)
             {
                 scrcpyControlBarWindow.Show();
             }
-
-            IntPtr controlBarHandle = new System.Windows.Interop.WindowInteropHelper(scrcpyControlBarWindow).Handle;
-            if (controlBarHandle != IntPtr.Zero)
-            {
-                SetWindowPos(
-                    controlBarHandle,
-                    HWND_NOTOPMOST,
-                    targetLeftPx,
-                    targetTopPx,
-                    0,
-                    0,
-                    SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
-            }
-            else
-            {
-                scrcpyControlBarWindow.Left = targetLeftPx / scaleX;
-                scrcpyControlBarWindow.Top = targetTopPx / scaleY;
-            }
-        }
-
-        private void ClearScrcpyWindowTopMost()
-        {
-            if (scrcpyMainWindowHandle == IntPtr.Zero || !IsWindow(scrcpyMainWindowHandle))
-            {
-                return;
-            }
-
-            SetWindowPos(
-                scrcpyMainWindowHandle,
-                HWND_NOTOPMOST,
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
         }
 
         private void CloseScrcpyControlBar()
         {
-            scrcpyMainWindowHandle = IntPtr.Zero;
+            scrcpyWindowProcessId = 0;
             scrcpyControlBarTimer?.Stop();
-            UnregisterScrcpyLocationChangeHook();
 
             if (scrcpyControlBarWindow != null)
             {
@@ -5831,47 +5614,6 @@ namespace WpfApp1
                 }
                 scrcpyControlBarWindow = null;
             }
-        }
-
-        private void RegisterScrcpyLocationChangeHook(uint processId)
-        {
-            UnregisterScrcpyLocationChangeHook();
-
-            scrcpyLocationChangeProc = OnScrcpyLocationChanged;
-            scrcpyLocationChangeHook = SetWinEventHook(
-                EVENT_OBJECT_LOCATIONCHANGE,
-                EVENT_OBJECT_LOCATIONCHANGE,
-                IntPtr.Zero,
-                scrcpyLocationChangeProc,
-                processId,
-                0,
-                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-        }
-
-        private void UnregisterScrcpyLocationChangeHook()
-        {
-            if (scrcpyLocationChangeHook != IntPtr.Zero)
-            {
-                UnhookWinEvent(scrcpyLocationChangeHook);
-                scrcpyLocationChangeHook = IntPtr.Zero;
-            }
-        }
-
-        private void OnScrcpyLocationChanged(
-            IntPtr hWinEventHook,
-            uint eventType,
-            IntPtr hwnd,
-            int idObject,
-            int idChild,
-            uint idEventThread,
-            uint dwmsEventTime)
-        {
-            if (hwnd != scrcpyMainWindowHandle || idObject != OBJID_WINDOW || idChild != CHILDID_SELF)
-            {
-                return;
-            }
-
-            Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(UpdateScrcpyControlBarPosition));
         }
 
         private async void PowerKeyButton_Click(object sender, RoutedEventArgs e)
@@ -5965,10 +5707,10 @@ namespace WpfApp1
                 }
                 
                 // 获取当前应用程序目录
-                string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string scrcpyPath = Path.Combine(appDirectory, "platform-tools", "scrcpy.exe");
+                string appDirectory = AppPaths.Data;
+                string scrcpyPath = MacTools.Find("scrcpy");
                 
-                // 检查scrcpy.exe是否存在
+                // 检查scrcpy是否存在
                 if (File.Exists(scrcpyPath))
                 {
                     // 获取帧率滑块的值
@@ -6036,7 +5778,7 @@ namespace WpfApp1
                         scrcpyProcess.Exited += (sender, e) =>
                         {
                             AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] scrcpy进程已退出\n");
-                            Dispatcher.BeginInvoke(new Action(() =>
+                            UiDispatcher.Current.BeginInvoke(new Action(() =>
                             {
                                 CloseScrcpyControlBar();
                             }));
@@ -6052,8 +5794,8 @@ namespace WpfApp1
                 }
                 else
                 {
-                    AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] ERROR: 未找到scrcpy.exe文件，请检查platform-tools目录！\n");
-                    ShowMessage("未找到scrcpy.exe文件，请检查platform-tools目录！");
+                    AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] ERROR: 未找到scrcpy文件，请检查platform-tools目录！\n");
+                    ShowMessage("未找到scrcpy文件，请检查platform-tools目录！");
                 }
             }
             catch (Exception ex)
@@ -6071,7 +5813,7 @@ namespace WpfApp1
         // 处理投屏窗口大小单选按钮选择变化
         private void WindowSizeRadio_Checked(object sender, RoutedEventArgs e)
         {
-            var radioButton = sender as System.Windows.Controls.RadioButton;
+            var radioButton = sender as Avalonia.Controls.RadioButton;
             var customSizePanel = this.FindName("CustomSizePanel") as StackPanel;
             
             if (radioButton != null && customSizePanel != null)
@@ -6081,11 +5823,11 @@ namespace WpfApp1
                 // 如果选择了自定义大小，显示输入框
                 if (tag == "custom")
                 {
-                    customSizePanel.Visibility = Visibility.Visible;
+                    customSizePanel.IsVisible = true;
                 }
                 else
                 {
-                    customSizePanel.Visibility = Visibility.Collapsed;
+                    customSizePanel.IsVisible = false;
                 }
             }
         }
@@ -6094,11 +5836,11 @@ namespace WpfApp1
         private int GetWindowMaxSize()
         {
             // 检查哪个 RadioButton 被选中
-            var radio90 = this.FindName("RadioSize90") as System.Windows.Controls.RadioButton;
-            var radio80 = this.FindName("RadioSize80") as System.Windows.Controls.RadioButton;
-            var radio70 = this.FindName("RadioSize70") as System.Windows.Controls.RadioButton;
-            var radio60 = this.FindName("RadioSize60") as System.Windows.Controls.RadioButton;
-            var radioCustom = this.FindName("RadioSizeCustom") as System.Windows.Controls.RadioButton;
+            var radio90 = this.FindName("RadioSize90") as Avalonia.Controls.RadioButton;
+            var radio80 = this.FindName("RadioSize80") as Avalonia.Controls.RadioButton;
+            var radio70 = this.FindName("RadioSize70") as Avalonia.Controls.RadioButton;
+            var radio60 = this.FindName("RadioSize60") as Avalonia.Controls.RadioButton;
+            var radioCustom = this.FindName("RadioSizeCustom") as Avalonia.Controls.RadioButton;
             
             if (radio90?.IsChecked == true) return 972;  // 90%
             if (radio80?.IsChecked == true) return 864;  // 80%
@@ -6230,7 +5972,7 @@ namespace WpfApp1
 
         private void MirrorTitleOptionCheckBox_Changed(object sender, RoutedEventArgs e)
         {
-            if (sender is not System.Windows.Controls.CheckBox checkBox || string.IsNullOrWhiteSpace(checkBox.Name))
+            if (sender is not Avalonia.Controls.CheckBox checkBox || string.IsNullOrWhiteSpace(checkBox.Name))
             {
                 return;
             }
@@ -6457,57 +6199,7 @@ namespace WpfApp1
                 CloseScrcpyControlBar();
                 
                 // 使用taskkill命令强制终止所有scrcpy相关进程
-                string[] commands = {
-                    "/f /im scrcpy.exe",
-                    "/f /im scrcpy-server.exe",
-                    "/f /im scrcpy*"
-                };
-                
-                foreach (string args in commands)
-                {
-                    try
-                    {
-                        ProcessStartInfo taskKillInfo = new ProcessStartInfo
-                        {
-                            FileName = "taskkill",
-                            Arguments = args,
-                            UseShellExecute = false,
-                            CreateNoWindow = true,
-                            RedirectStandardOutput = true,
-                            RedirectStandardError = true
-                        };
-                        
-                        using (Process? taskKillProcess = Process.Start(taskKillInfo))
-                        {
-                            taskKillProcess?.WaitForExit(5000); // 等待最多5秒
-                        }
-                    }
-                    catch
-                    {
-                    }
-                }
-                
-                // 额外尝试使用wmic命令终止进程
-                try
-                {
-                    ProcessStartInfo wmicInfo = new ProcessStartInfo
-                    {
-                        FileName = "wmic",
-                        Arguments = "process where \"name like '%scrcpy%'\" delete",
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true
-                    };
-                    
-                    using (Process? wmicProcess = Process.Start(wmicInfo))
-                    {
-                        wmicProcess?.WaitForExit(5000);
-                    }
-                }
-                catch
-                {
-                }
+                MacShell.Kill("scrcpy");
                 
                 AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] scrcpy投屏已停止\n");
                 ShowMessage("投屏已停止");
@@ -6572,60 +6264,18 @@ namespace WpfApp1
         {
             try
             {
-                string platformToolsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools");
-                string cmdBatPath = Path.Combine(platformToolsPath, "CMD.bat");
-                
-                if (File.Exists(cmdBatPath))
-                {
-                    ProcessStartInfo startInfo = new ProcessStartInfo
-                    {
-                        FileName = cmdBatPath,
-                        UseShellExecute = true,
-                        WorkingDirectory = platformToolsPath
-                    };
-                    Process.Start(startInfo);
-                }
-                else
-                {
-                    ShowMessage($"未找到CMD.bat文件: {cmdBatPath}");
-                }
+                string adbPath = MacTools.Find("adb");
+                MacShell.OpenTerminal(File.Exists(adbPath) ? Path.GetDirectoryName(adbPath)! : AppPaths.Data);
             }
             catch (Exception ex)
             {
-                ShowMessage($"打开CMD失败: {ex.Message}");
+                ShowMessage($"打开终端失败: {ex.Message}");
             }
         }
 
         private void DeviceManagerButton_Click(object sender, RoutedEventArgs e)
         {
-            try
-            {
-                ProcessStartInfo startInfo = new ProcessStartInfo
-                {
-                    FileName = "mmc.exe",
-                    Arguments = "devmgmt.msc",
-                    UseShellExecute = true,
-                    Verb = "runas" // 以管理员权限运行
-                };
-                Process.Start(startInfo);
-            }
-            catch (Exception ex)
-            {
-                // 如果管理员权限失败，尝试普通权限
-                try
-                {
-                    ProcessStartInfo fallbackInfo = new ProcessStartInfo
-                    {
-                        FileName = "mmc.exe",
-                        Arguments = "devmgmt.msc",
-                        UseShellExecute = true
-                    };
-                    Process.Start(fallbackInfo);
-                }
-                catch
-                {
-                }
-            }
+            MacShell.OpenUsbDeviceList();
         }
 
         private void JoinQQGroupButton_Click(object sender, RoutedEventArgs e)
@@ -6652,7 +6302,7 @@ namespace WpfApp1
             try
             {
                 // 弹出ROOT权限提示窗口
-                MessageBoxResult result = System.Windows.MessageBox.Show(
+                MessageBoxResult result = WpfCompat.MessageBox.Show(
                     "此功能需要ROOT权限才能正常工作。\n\n请确保您的设备已获取ROOT权限，并给予Shell ROOT权限\n\n是否继续执行修复操作？",
                     "ROOT权限提示",
                     MessageBoxButton.YesNo,
@@ -6700,7 +6350,7 @@ namespace WpfApp1
                 LogSimpleStatus("ADB修复完成，重新打开投屏即可.");
                 taskStopwatch.Stop();
                 LogSimpleStatus($"任务结束，耗时{taskStopwatch.Elapsed.TotalSeconds:F1}秒.");
-                System.Windows.MessageBox.Show("ADB异常修复完成！\n\n现在重新打开投屏即可", "修复完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("ADB异常修复完成！\n\n现在重新打开投屏即可", "修复完成", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
@@ -6715,7 +6365,7 @@ namespace WpfApp1
         private async void EnableMiuiUsbButton_Click(object sender, RoutedEventArgs e)
         {
             // 显示ROOT权限提示
-            var result = System.Windows.MessageBox.Show(
+            var result = WpfCompat.MessageBox.Show(
                 "此功能需要ROOT权限才能正常工作，请先给予Shell ROOT权限\n\n是否继续执行强开小米USB安全设置？",
                 "需要ROOT权限",
                 MessageBoxButton.YesNo,
@@ -6778,12 +6428,12 @@ namespace WpfApp1
                 LogSimpleStatus("强开成功，重启设备后生效.");
                 taskStopwatch.Stop();
                 LogSimpleStatus($"任务结束，耗时{taskStopwatch.Elapsed.TotalSeconds:F1}秒.");
-                System.Windows.MessageBox.Show("小米USB安全设置强开完成！\n\n设置已成功修改，重启设备生效", "操作完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("小米USB安全设置强开完成！\n\n设置已成功修改，重启设备生效", "操作完成", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
                 LogSimpleStatus($"错误: 小米 USB 安全设置启用失败 | {ex.Message}");
-                System.Windows.MessageBox.Show($"操作失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"操作失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -6967,7 +6617,7 @@ namespace WpfApp1
                 string projIdText = OcdtProjIdTextBox.Text.Trim();
                 if (string.IsNullOrEmpty(projIdText) || !int.TryParse(projIdText, out int projId))
                 {
-                    AppendOcdtLog("错误：请输入有效的数字 Project ID", System.Windows.Media.Brushes.Red);
+                    AppendOcdtLog("错误：请输入有效的数字 Project ID", Avalonia.Media.Brushes.Red);
                     return;
                 }
 
@@ -6976,10 +6626,10 @@ namespace WpfApp1
                 string variant = GetRawLocalizedContent((ComboBoxItem)OcdtVariantComboBox.SelectedItem) ?? "";
 
                 // 弹出文件夹选择对话框让用户选择保存的目录
-                using (var folderDialog = new System.Windows.Forms.FolderBrowserDialog())
+                using (var folderDialog = new WpfCompat.FolderBrowserDialog())
                 {
                     folderDialog.Description = "请选择保存生成的 OCDT 镜像的目录";
-                    if (folderDialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                    if (folderDialog.ShowDialog() != WpfCompat.DialogResult.OK)
                     {
                         AppendOcdtLog("已取消生成。");
                         return;
@@ -7005,13 +6655,13 @@ namespace WpfApp1
                             Generate128KbOcdt(projId, outputPath, variant, null, null);
                         }
                         
-                        Dispatcher.Invoke(() => AppendOcdtLog($"已生成: {outputPath}", System.Windows.Media.Brushes.Green));
+                        UiDispatcher.Current.Invoke(() => AppendOcdtLog($"已生成: {outputPath}", Avalonia.Media.Brushes.Green));
                     });
                 }
             }
             catch (Exception ex)
             {
-                AppendOcdtLog($"发生异常：{ex.Message}", System.Windows.Media.Brushes.Red);
+                AppendOcdtLog($"发生异常：{ex.Message}", Avalonia.Media.Brushes.Red);
             }
             finally
             {
@@ -7019,7 +6669,7 @@ namespace WpfApp1
             }
         }
 
-        private void AppendOcdtLog(string message, System.Windows.Media.Brush color = null)
+        private void AppendOcdtLog(string message, Avalonia.Media.IBrush color = null)
         {
             var paragraph = new Paragraph(new Run($"[{DateTime.Now:HH:mm:ss}] {message}"));
             if (color != null)
@@ -7100,7 +6750,7 @@ namespace WpfApp1
 
         private async void AnalyzeOcdtButton_Click(object sender, RoutedEventArgs e)
         {
-            var openFileDialog = new Microsoft.Win32.OpenFileDialog
+            var openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择OCDT镜像文件",
                 Filter = "OCDT镜像 (*.img)|*.img|所有文件 (*.*)|*.*",
@@ -7337,11 +6987,11 @@ namespace WpfApp1
                     if (osigBackup.Length >= 0x1200)
                     {
                         Buffer.BlockCopy(osigBackup, 0x1000, data, 0x1000, 0x200);
-                        Dispatcher.Invoke(() => AppendOcdtLog("  使用备份 OSIG 数据"));
+                        UiDispatcher.Current.Invoke(() => AppendOcdtLog("  使用备份 OSIG 数据"));
                     }
                     else
                     {
-                        Dispatcher.Invoke(() => AppendOcdtLog("  警告: OSIG 备份数据不足", System.Windows.Media.Brushes.Orange));
+                        UiDispatcher.Current.Invoke(() => AppendOcdtLog("  警告: OSIG 备份数据不足", Avalonia.Media.Brushes.Orange));
                     }
                 }
                 else
@@ -7351,9 +7001,9 @@ namespace WpfApp1
                     Buffer.BlockCopy(BitConverter.GetBytes((uint)0), 0, osigBlock, 4, 4);
                     Buffer.BlockCopy(HexStringToByteArray("30000000000000000000000000000000"), 0, osigBlock, 0x10, 16);
                     Buffer.BlockCopy(osigBlock, 0, data, 0x1000, osigBlock.Length);
-                    Dispatcher.Invoke(() => {
+                    UiDispatcher.Current.Invoke(() => {
                         AppendOcdtLog("  生成空 OSIG (Version=0, 无RSA签名)");
-                        AppendOcdtLog("  注意: 此设备为旧款MTK，无真实签名可能无法使用", System.Windows.Media.Brushes.Orange);
+                        AppendOcdtLog("  注意: 此设备为旧款MTK，无真实签名可能无法使用", Avalonia.Media.Brushes.Orange);
                     });
                 }
             }
@@ -7445,7 +7095,7 @@ namespace WpfApp1
         {
             await Task.Run(() =>
             {
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string selectedSerial = GetSelectedDeviceSerial();
                 
                 // 如果有选中的设备序列号，添加 -s 参数
@@ -7476,8 +7126,8 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                string fastbootPath = MacTools.Find("fastboot");
                 string selectedSerial = GetSelectedDeviceSerial();
                 
                 // 如果有选中的设备序列号，添加 -s 参数
@@ -7552,8 +7202,8 @@ namespace WpfApp1
             
             try
             {
-                string adbPath = GetToolPath("adb.exe");
-                string fastbootPath = GetToolPath("fastboot.exe");
+                string adbPath = GetToolPath("adb");
+                string fastbootPath = GetToolPath("fastboot");
 
                 // 检查工具是否存在
                 if (!File.Exists(adbPath) && !File.Exists(fastbootPath))
@@ -7561,11 +7211,11 @@ namespace WpfApp1
                     status = "未连接";
                     connectionType = "--";
                     
-                    string windowsVersion = await GetWindowsVersionAsync();
+                    string windowsVersion = await GetSystemVersionAsync();
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
                     if (HasDeviceInfoChanged(status, connectionType, "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", windowsVersion))
                     {
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             UpdateDeviceInfoUI(status, connectionType, "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", windowsVersion);
                             if (BuildDateText != null) BuildDateText.Text = "--";
@@ -7596,17 +7246,17 @@ namespace WpfApp1
                     connectionType = "等待设备连接...";
                     
                     // 清空设备序列号列表
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
                         DeviceSerials.Clear();
                     });
                     
-                    string windowsVersion = await GetWindowsVersionAsync();
+                    string windowsVersion = await GetSystemVersionAsync();
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
                     if (HasDeviceInfoChanged(status, connectionType, "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", windowsVersion))
                     {
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             UpdateDeviceInfoUI(status, connectionType, "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", windowsVersion);
                             if (BuildDateText != null) BuildDateText.Text = "--";
@@ -7649,7 +7299,7 @@ namespace WpfApp1
                 
                 // 更新设备序列号列表
                 if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
 
@@ -7676,7 +7326,7 @@ namespace WpfApp1
 
                 // 根据当前选中的设备显示详细信息
                 string selectedDevice = "";
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     selectedDevice = MultiDeviceComboBox.SelectedItem as string ?? "";
                 });
@@ -7738,7 +7388,7 @@ namespace WpfApp1
                     if (string.IsNullOrEmpty(buildDate)) buildDate = "--";
                     if (buildDate != lastBuildDate)
                     {
-                        Dispatcher.Invoke(() => { if (BuildDateText != null) BuildDateText.Text = buildDate; });
+                        UiDispatcher.Current.Invoke(() => { if (BuildDateText != null) BuildDateText.Text = buildDate; });
                         lastBuildDate = buildDate;
                     }
 
@@ -7826,11 +7476,11 @@ namespace WpfApp1
                     string trimmedAndroidVersion = androidVersion.Trim();
                     string trimmedKernelVersion = kernelVersion.Trim();
                     
-                    string windowsVersion = await GetWindowsVersionAsync();
+                    string windowsVersion = await GetSystemVersionAsync();
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
                     if (HasDeviceInfoChanged(status, connectionType, deviceSerial, trimmedModel, trimmedCode, trimmedAndroidVersion, unlockText, slotText, selinuxText, trimmedKernelVersion, cpuManufacturer, cpuCodeName, windowsVersion))
                     {
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             UpdateDeviceInfoUI(
                                 status, 
@@ -7912,11 +7562,11 @@ namespace WpfApp1
                     status = "已连接";
                     connectionType = "Fastboot";
                     
-                    string windowsVersion = await GetWindowsVersionAsync();
+                    string windowsVersion = await GetSystemVersionAsync();
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
                     if (HasDeviceInfoChanged(status, connectionType, deviceSerial, productName, productName, "--", unlockText, slotText, "--", "--", "--", "--", windowsVersion))
                     {
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             UpdateDeviceInfoUI(
                                 status, 
@@ -7947,11 +7597,11 @@ namespace WpfApp1
                 status = $"检测失败: {ex.Message}";
                 connectionType = "错误";
                 
-                string windowsVersion = await GetWindowsVersionAsync();
+                string windowsVersion = await GetSystemVersionAsync();
                 if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
                 if (HasDeviceInfoChanged(status, connectionType, "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", windowsVersion))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         UpdateDeviceInfoUI(status, connectionType, "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", windowsVersion);
                         if (BuildDateText != null) BuildDateText.Text = "--";
@@ -7995,19 +7645,19 @@ namespace WpfApp1
 
             if (selinuxStatus == "严格模式")
             {
-                SelinuxStatusText.Foreground = System.Windows.Media.Brushes.Green;
+                SelinuxStatusText.Foreground = Avalonia.Media.Brushes.Green;
             }
             else if (selinuxStatus == "宽容模式")
             {
-                SelinuxStatusText.Foreground = System.Windows.Media.Brushes.Red;
+                SelinuxStatusText.Foreground = Avalonia.Media.Brushes.Red;
             }
             else if (selinuxStatus == "已关闭")
             {
-                SelinuxStatusText.Foreground = System.Windows.Media.Brushes.DarkOrange;
+                SelinuxStatusText.Foreground = Avalonia.Media.Brushes.DarkOrange;
             }
             else
             {
-                SelinuxStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(33, 150, 243));
+                SelinuxStatusText.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(33, 150, 243));
             }
         }
 
@@ -8107,10 +7757,10 @@ namespace WpfApp1
                     command = "shell getprop ro.build.version.incremental";
                 }
                 
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 if (string.IsNullOrEmpty(adbPath))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (IsDeviceDetectionCycleCurrent(detectionVersion))
                         {
@@ -8134,7 +7784,7 @@ namespace WpfApp1
                 string trimmedVersionInfo = versionInfo.Trim();
                 
                 // 在UI线程中更新界面
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (IsDeviceDetectionCycleCurrent(detectionVersion))
                     {
@@ -8145,7 +7795,7 @@ namespace WpfApp1
             catch (Exception ex)
             {
                 // 发生错误时显示未知
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (IsDeviceDetectionCycleCurrent(detectionVersion))
                     {
@@ -8162,17 +7812,17 @@ namespace WpfApp1
                 if (status == "正在检测中")
                 {
                     // 正在检测 - 黄色
-                    DeviceStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 165, 0)); // #FFA500
+                    DeviceStatusText.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(255, 165, 0)); // #FFA500
                 }
                 else if (status == "已连接")
                 {
                     // 已连接 - 绿色
-                    DeviceStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(40, 167, 69)); // #28A745
+                    DeviceStatusText.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(40, 167, 69)); // #28A745
                 }
                 else
                 {
                     // 未连接 - 红色
-                    DeviceStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 53, 69)); // #DC3545
+                    DeviceStatusText.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 53, 69)); // #DC3545
                 }
             }
         }
@@ -8188,9 +7838,9 @@ namespace WpfApp1
                             !string.IsNullOrWhiteSpace(connectionType) &&
                             connectionType != "--";
 
-            BottomConnectionStatusIndicator.Visibility = isOnline
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            BottomConnectionStatusIndicator.IsVisible = isOnline
+                ? true
+                : false;
         }
         
         private string ExtractFastbootVar(string output, string varName)
@@ -8331,42 +7981,7 @@ namespace WpfApp1
 
         private string GetToolPath(string toolName)
         {
-            // 可能的路径列表，按优先级排序
-            var possiblePaths = new List<string>
-            {
-                // 1. 应用程序同目录下的platform-tools（最高优先级）
-                Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? "", "platform-tools", toolName),
-                
-                // 2. 应用程序目录下的platform-tools
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", toolName),
-                
-                // 3. 应用程序上级目录的platform-tools
-                Path.Combine(Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory)?.FullName ?? "", "platform-tools", toolName),
-                
-                // 4. 解决方案根目录的platform-tools
-                Path.Combine(Directory.GetParent(Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory)?.FullName ?? "")?.FullName ?? "", "platform-tools", toolName),
-                
-                // 5. 系统PATH中的工具
-                toolName,
-                
-                // 6. Android SDK默认路径
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Android", "Sdk", "platform-tools", toolName),
-                
-                // 7. 用户目录下的Android SDK
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "Local", "Android", "Sdk", "platform-tools", toolName)
-            };
-
-            // 检查每个可能的路径
-            foreach (var path in possiblePaths)
-            {
-                if (!string.IsNullOrEmpty(path) && File.Exists(path))
-                {
-                    return path;
-                }
-            }
-
-            // 如果都找不到，返回工具名（让系统在PATH中查找）
-            return toolName;
+            return MacTools.Find(toolName);
         }
 
         // 根据 dumpsys battery 输出更新电池控件
@@ -8396,7 +8011,7 @@ namespace WpfApp1
                 double tempC = tempTenth > 0 ? tempTenth / 10.0 : double.NaN;
                 string tempText = tempTenth > 0 ? $"{tempC:F1} °C" : "--";
 
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion))
                     {
@@ -8440,9 +8055,9 @@ namespace WpfApp1
         public string IconSource { get; set; } = "images/exe.svg";
     }
 
-    private async void DriverTile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void DriverTile_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8457,18 +8072,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取刷机驱动列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(DriverListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何驱动文件条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8478,16 +8093,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个驱动条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取驱动列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8497,9 +8112,9 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private async void RootManagerTile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void RootManagerTile_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8514,18 +8129,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取ROOT管理器列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(RootManagerListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何ROOT管理器文件条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8535,16 +8150,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个ROOT管理器条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取ROOT管理器列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8554,9 +8169,9 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private async void Kernel4Tile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void Kernel4Tile_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8571,18 +8186,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取4系内核AK3列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(Kernel4ListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何4系内核AK3文件条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8592,16 +8207,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个4系内核AK3条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取4系内核AK3列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8611,9 +8226,9 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private async void OnePlusAk3Tile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void OnePlusAk3Tile_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8628,18 +8243,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取一加专用AK3列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(OnePlusAk3ListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何一加专用AK3文件条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8649,16 +8264,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个一加专用AK3条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取一加专用AK3列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8668,9 +8283,9 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private async void OujiaAk3Tile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void OujiaAk3Tile_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8685,18 +8300,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取欧加通用AK3列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(OujiaAk3ListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何欧加通用AK3文件条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8706,16 +8321,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个欧加通用AK3条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取欧加通用AK3列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8725,9 +8340,9 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private async void AndroidAk3Tile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void AndroidAk3Tile_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8742,18 +8357,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取安卓通用AK3列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(AndroidAk3ListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何安卓通用AK3文件条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8763,16 +8378,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个安卓通用AK3条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取安卓通用AK3列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8782,9 +8397,9 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private async void UtilitySoftwareIcon_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void UtilitySoftwareIcon_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8799,18 +8414,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取实用软件列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(UtilitySoftwareListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何实用软件条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8820,16 +8435,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个实用软件条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取实用软件列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8839,9 +8454,9 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private async void UserUploadIcon_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private async void UserUploadIcon_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
@@ -8856,18 +8471,18 @@ namespace WpfApp1
         {
             AddDownloadLogMessage("信息", "正在获取用户上传列表...");
 
-            DriverTileView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Visible;
-            DriverFileListBox.Visibility = Visibility.Collapsed;
-            DriverLoadingView.Visibility = Visibility.Visible;
+            DriverTileView.IsVisible = false;
+            DriverListView.IsVisible = true;
+            DriverFileListBox.IsVisible = false;
+            DriverLoadingView.IsVisible = true;
 
             var items = await LoadDriverFileItemsAsync(UserUploadListSourceUrl);
             if (items.Count == 0)
             {
                 AddDownloadLogMessage("警告", "未解析到任何用户上传条目");
-                DriverLoadingView.Visibility = Visibility.Collapsed;
-                DriverListView.Visibility = Visibility.Collapsed;
-                DriverTileView.Visibility = Visibility.Visible;
+                DriverLoadingView.IsVisible = false;
+                DriverListView.IsVisible = false;
+                DriverTileView.IsVisible = true;
                 return;
             }
 
@@ -8877,16 +8492,16 @@ namespace WpfApp1
             }
 
             DriverFileListBox.ItemsSource = items;
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverFileListBox.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverFileListBox.IsVisible = true;
             AddDownloadLogMessage("成功", $"已加载 {items.Count} 个用户上传条目");
         }
         catch (Exception ex)
         {
             AddDownloadLogMessage("错误", $"获取用户上传列表失败: {ex.Message}");
-            DriverLoadingView.Visibility = Visibility.Collapsed;
-            DriverListView.Visibility = Visibility.Collapsed;
-            DriverTileView.Visibility = Visibility.Visible;
+            DriverLoadingView.IsVisible = false;
+            DriverListView.IsVisible = false;
+            DriverTileView.IsVisible = true;
         }
         finally
         {
@@ -8896,30 +8511,18 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private void NekoDownloaderIcon_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    internal const string WindowsDownloaderNotice = "该下载器只有 Windows 版，请使用“断点续传”页面下载";
+
+    private void NekoDownloaderIcon_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
 
         try
         {
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var exePath = Path.Combine(baseDir, "exe", "Neko.exe");
-            if (!File.Exists(exePath))
-            {
-                AddDownloadLogMessage("错误", $"未找到 Neko.exe: {exePath}");
-                return;
-            }
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = exePath,
-                UseShellExecute = true,
-                WorkingDirectory = Path.GetDirectoryName(exePath)
-            });
-            AddDownloadLogMessage("成功", "已启动 Neko 下载器");
+            AddDownloadLogMessage("错误", WindowsDownloaderNotice);
         }
         catch (Exception ex)
         {
@@ -8929,36 +8532,16 @@ namespace WpfApp1
         e.Handled = true;
     }
 
-    private void NdmDownloaderIcon_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void NdmDownloaderIcon_MouseLeftButtonDown(object sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2)
+        if (e.ClickCount() != 2)
         {
             return;
         }
 
         try
         {
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var candidatePaths = new[]
-            {
-                Path.Combine(baseDir, "NDM.exe"),
-                Path.Combine(baseDir, "exe", "NDM.exe")
-            };
-
-            var exePath = candidatePaths.FirstOrDefault(File.Exists);
-            if (string.IsNullOrEmpty(exePath))
-            {
-                AddDownloadLogMessage("错误", $"未找到 NDM.exe，已尝试路径: {string.Join("; ", candidatePaths)}");
-                return;
-            }
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = exePath,
-                UseShellExecute = true,
-                WorkingDirectory = Path.GetDirectoryName(exePath)
-            });
-            AddDownloadLogMessage("成功", "已启动 NDM 下载器");
+            AddDownloadLogMessage("错误", WindowsDownloaderNotice);
         }
         catch (Exception ex)
         {
@@ -8970,10 +8553,10 @@ namespace WpfApp1
 
     private void BackToDriverTileButton_Click(object sender, RoutedEventArgs e)
     {
-        DriverLoadingView.Visibility = Visibility.Collapsed;
-        DriverFileListBox.Visibility = Visibility.Visible;
-        DriverListView.Visibility = Visibility.Collapsed;
-        DriverTileView.Visibility = Visibility.Visible;
+        DriverLoadingView.IsVisible = false;
+        DriverFileListBox.IsVisible = true;
+        DriverListView.IsVisible = false;
+        DriverTileView.IsVisible = true;
     }
 
     private static string ToGiteeRawUrl(string url)
@@ -9287,7 +8870,7 @@ namespace WpfApp1
             AddDownloadLogMessage("信息", $"正在下载 {fileName}...");
             
             // 创建drivers驱动存放文件夹
-            string driversPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "drivers");
+            string driversPath = Path.Combine(AppPaths.Resources, "drivers");
             if (!Directory.Exists(driversPath))
             {
                 Directory.CreateDirectory(driversPath);
@@ -9328,7 +8911,7 @@ namespace WpfApp1
         }
     }
 
-    private void DriverFileListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void DriverFileListBox_MouseDoubleClick(object sender, TappedEventArgs e)
     {
         if (DriverFileListBox.SelectedItem is not DriverFileItem item)
         {
@@ -9357,79 +8940,6 @@ namespace WpfApp1
     }
     
     // Windows API声明
-        private const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
-        private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
-        private const uint WINEVENT_SKIPOWNPROCESS = 0x0002;
-        private const int OBJID_WINDOW = 0;
-        private const int CHILDID_SELF = 0;
-        private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
-        private const uint SWP_NOMOVE = 0x0002;
-        private const uint SWP_NOSIZE = 0x0001;
-        private const uint SWP_NOZORDER = 0x0004;
-        private const uint SWP_NOACTIVATE = 0x0010;
-        private const uint SWP_ASYNCWINDOWPOS = 0x4000;
-
-        private delegate void WinEventDelegate(
-            IntPtr hWinEventHook,
-            uint eventType,
-            IntPtr hwnd,
-            int idObject,
-            int idChild,
-            uint idEventThread,
-            uint dwmsEventTime);
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-        private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
-        
-        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)]
-        private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
-
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        private struct RECT
-        {
-            public int Left;
-            public int Top;
-            public int Right;
-            public int Bottom;
-        }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        private static extern bool IsWindow(IntPtr hWnd);
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        private static extern bool IsIconic(IntPtr hWnd);
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-        private static extern IntPtr SetWinEventHook(
-            uint eventMin,
-            uint eventMax,
-            IntPtr hmodWinEventProc,
-            WinEventDelegate lpfnWinEventProc,
-            uint idProcess,
-            uint idThread,
-            uint dwFlags);
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        private static extern bool SetWindowPos(
-            IntPtr hWnd,
-            IntPtr hWndInsertAfter,
-            int X,
-            int Y,
-            int cx,
-            int cy,
-            uint uFlags);
-
         private void TextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
 
@@ -9443,7 +8953,7 @@ namespace WpfApp1
         // 选择Boot镜像文件
         private void SelectBootFileButton_Click(object sender, RoutedEventArgs e)
         {
-            var openFileDialog = new Microsoft.Win32.OpenFileDialog
+            var openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择镜像文件",
                 Filter = "镜像文件 (*.img)|*.img|所有文件 (*.*)|*.*",
@@ -9581,7 +9091,7 @@ namespace WpfApp1
                 string selectedCommand = GetRawLocalizedContent(selectedItem)!;
                  
                 // 先检测设备连接
-                string fastbootPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", "fastboot.exe");
+                string fastbootPath = MacTools.Find("fastboot");
                 string deviceCheckResult = await ExecuteFastbootCommand(fastbootPath, "devices");
                 
                 if (string.IsNullOrWhiteSpace(deviceCheckResult) || !deviceCheckResult.Contains("\t"))
@@ -9667,7 +9177,7 @@ namespace WpfApp1
                 FlashBootButton.IsEnabled = false;
                 
                 // 显示并初始化进度条
-                bootflash.Visibility = Visibility.Visible;
+                bootflash.IsVisible = true;
                 bootflash.Value = 0;
                 UpdateTransferRateText("0MB/s");
 
@@ -9682,13 +9192,13 @@ namespace WpfApp1
                 LogSimpleStatus($"{imageInfo.Name} > {selectedPartition}.img | {imageInfo.Length / 1024d / 1024d:F0}MB");
 
                 // 检查Fastboot设备连接
-                // 使用程序同目录中的flash文件夹中的fastboot.exe
-                string fastbootPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", "fastboot.exe");
+                // 使用程序同目录中的flash文件夹中的fastboot
+                string fastbootPath = MacTools.Find("fastboot");
                 
-                // 检查fastboot.exe是否存在
+                // 检查fastboot是否存在
                 if (!File.Exists(fastbootPath))
                 {
-                    LogSimpleStatus($"错误: 未找到fastboot.exe文件，请确保文件存在于: {fastbootPath}");
+                    LogSimpleStatus($"错误: 未找到fastboot文件，请确保文件存在于: {fastbootPath}");
                     bootflash.Value = 0;
                     UpdateTransferRateText("0MB/s");
                     FlashBootButton.IsEnabled = true;
@@ -9787,7 +9297,7 @@ namespace WpfApp1
 
                 // 检测到设备处于fastboot模式后，自动停止设备检测
                 // 创建一个模拟的按钮对象来调用Button_Click_1方法（停止检测设备）
-                var simulatedStopButton = new System.Windows.Controls.Button();
+                var simulatedStopButton = new Avalonia.Controls.Button();
                 simulatedStopButton.Content = "停止检测设备";
                 Button_Click_1(simulatedStopButton, null);
 
@@ -9829,7 +9339,7 @@ namespace WpfApp1
                             LogSimpleStatus($"[警告] 重启命令状态未知 | {GetFastbootErrorSummary(rebootResult)}");
                         }
                         
-                        // 在执行完fastboot reboot命令后终止所有fastboot.exe进程
+                        // 在执行完fastboot reboot命令后终止所有fastboot进程
                         await KillAllFastbootProcesses();
                     }
                     
@@ -9841,7 +9351,7 @@ namespace WpfApp1
                     
                     // 镜像刷入完成后，自动开始设备检测
                     // 创建一个模拟的按钮对象来调用Button_Click_1方法（开始检测设备）
-                    var simulatedStartButton = new System.Windows.Controls.Button();
+                    var simulatedStartButton = new Avalonia.Controls.Button();
                     simulatedStartButton.Content = "开始检测设备";
                     Button_Click_1(simulatedStartButton, null);
                     
@@ -9865,7 +9375,7 @@ namespace WpfApp1
                     
                     // 镜像刷入完成后，自动开始设备检测
                     // 创建一个模拟的按钮对象来调用Button_Click_1方法（开始检测设备）
-                    var simulatedStartButton = new System.Windows.Controls.Button();
+                    var simulatedStartButton = new Avalonia.Controls.Button();
                     simulatedStartButton.Content = "开始检测设备";
                     Button_Click_1(simulatedStartButton, null);
                     
@@ -10094,7 +9604,7 @@ namespace WpfApp1
                     if (!string.IsNullOrEmpty(e.Data))
                     {
                         // 【已隐藏】不再显示fastboot原生输出到日志
-                        // Dispatcher.BeginInvoke(new Action(() => 
+                        // UiDispatcher.Current.BeginInvoke(new Action(() => 
                         // {
                         //     LogToOugaFlash($"[FASTBOOT] {e.Data}", "Gray");
                         // }));
@@ -10138,7 +9648,7 @@ namespace WpfApp1
                                 e.Data.Contains("OKAY") || e.Data.Contains("Finished") ||
                                 e.Data.ToLower().Contains("error"))
                             {
-                                Dispatcher.BeginInvoke(new Action(() => ParseAndLogSimpleStatus(e.Data)));
+                                UiDispatcher.Current.BeginInvoke(new Action(() => ParseAndLogSimpleStatus(e.Data)));
                             }
                         }
                     }
@@ -10149,7 +9659,7 @@ namespace WpfApp1
                     if (!string.IsNullOrEmpty(e.Data))
                     {
                         // 【已隐藏】不再显示fastboot错误输出到日志
-                        // Dispatcher.BeginInvoke(new Action(() => 
+                        // UiDispatcher.Current.BeginInvoke(new Action(() => 
                         // {
                         //     LogToOugaFlash($"[FASTBOOT ERROR] {e.Data}", "Red");
                         // }));
@@ -10176,7 +9686,7 @@ namespace WpfApp1
                             hasError = true;
                             if (!showNativeOutput && parseStatusOutput)
                             {
-                                Dispatcher.BeginInvoke(new Action(() => LogSimpleStatus($"错误: {e.Data}")));
+                                UiDispatcher.Current.BeginInvoke(new Action(() => LogSimpleStatus($"错误: {e.Data}")));
                             }
                         }
                         else if (!showNativeOutput && parseStatusOutput)
@@ -10185,7 +9695,7 @@ namespace WpfApp1
                             if (e.Data.Contains("Sending") || e.Data.Contains("Writing") || 
                                 e.Data.Contains("OKAY") || e.Data.Contains("Finished"))
                             {
-                                Dispatcher.BeginInvoke(new Action(() => ParseAndLogSimpleStatus(e.Data)));
+                                UiDispatcher.Current.BeginInvoke(new Action(() => ParseAndLogSimpleStatus(e.Data)));
                             }
                         }
                         
@@ -10262,7 +9772,7 @@ namespace WpfApp1
             
             try
             {
-                Dispatcher.BeginInvoke(new Action(() =>
+                UiDispatcher.Current.BeginInvoke(new Action(() =>
                 {
                     // 尝试解析百分比
                     var percentageMatch = System.Text.RegularExpressions.Regex.Match(output, @"\((\d+(?:\.\d+)?)%\)|(\d+(?:\.\d+)?)%");
@@ -10357,22 +9867,22 @@ namespace WpfApp1
             AppendStyledFlashLog(message, FlashLogDefaultBrush);
         }
 
-        private static readonly System.Windows.Media.Brush FlashLogTimeBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
-        private static readonly System.Windows.Media.Brush FlashLogDefaultBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
-        private static readonly System.Windows.Media.Brush FlashLogInfoBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
-        private static readonly System.Windows.Media.Brush FlashLogWaitingBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(59, 130, 246));
-        private static readonly System.Windows.Media.Brush FlashLogSuccessBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
-        private static readonly System.Windows.Media.Brush FlashLogWarningBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6));
-        private static readonly System.Windows.Media.Brush FlashLogRebootBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(124, 58, 237));
-        private static readonly System.Windows.Media.Brush FlashLogErrorBrush =
-            new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38));
+        private static readonly Avalonia.Media.IBrush FlashLogTimeBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184));
+        private static readonly Avalonia.Media.IBrush FlashLogDefaultBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 65, 85));
+        private static readonly Avalonia.Media.IBrush FlashLogInfoBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(37, 99, 235));
+        private static readonly Avalonia.Media.IBrush FlashLogWaitingBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(59, 130, 246));
+        private static readonly Avalonia.Media.IBrush FlashLogSuccessBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(22, 163, 74));
+        private static readonly Avalonia.Media.IBrush FlashLogWarningBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(217, 119, 6));
+        private static readonly Avalonia.Media.IBrush FlashLogRebootBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(124, 58, 237));
+        private static readonly Avalonia.Media.IBrush FlashLogErrorBrush =
+            new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 38, 38));
 
         private Run? _flashCountdownRun;
         private Run? _flashNativeProgressTimeRun;
@@ -10380,12 +9890,12 @@ namespace WpfApp1
 
         private void AppendStyledFlashLog(
             string message,
-            System.Windows.Media.Brush messageBrush,
+            Avalonia.Media.IBrush messageBrush,
             bool bold = false)
         {
             if (FlashLogTextBox == null) return;
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 2) };
                 paragraph.Inlines.Add(new Run($"[{DateTime.Now:HH:mm:ss}] ")
@@ -10395,7 +9905,7 @@ namespace WpfApp1
                 paragraph.Inlines.Add(new Run(message)
                 {
                     Foreground = messageBrush,
-                    FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal
+                    FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal
                 });
                 FlashLogTextBox.Document.Blocks.Add(paragraph);
                 FlashLogTextBox.ScrollToEnd();
@@ -10405,7 +9915,7 @@ namespace WpfApp1
         // 简化的状态日志方法，只显示关键状态信息
         private void LogSimpleStatus(string message)
         {
-            System.Windows.Media.Brush brush = FlashLogDefaultBrush;
+            Avalonia.Media.IBrush brush = FlashLogDefaultBrush;
             bool bold = false;
 
             if (message.StartsWith("[ERROR]", StringComparison.OrdinalIgnoreCase) ||
@@ -10471,7 +9981,7 @@ namespace WpfApp1
         {
             if (FlashLogTextBox == null) return;
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 2) };
                 paragraph.Inlines.Add(new Run($"[{DateTime.Now:HH:mm:ss}] ")
@@ -10481,7 +9991,7 @@ namespace WpfApp1
                 _flashCountdownRun = new Run(message)
                 {
                     Foreground = FlashLogWaitingBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 };
                 paragraph.Inlines.Add(_flashCountdownRun);
                 FlashLogTextBox.Document.Blocks.Add(paragraph);
@@ -10491,7 +10001,7 @@ namespace WpfApp1
 
         private void UpdateFlashCountdown(string message)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (_flashCountdownRun != null)
                 {
@@ -10505,7 +10015,7 @@ namespace WpfApp1
         {
             if (FlashLogTextBox == null) return;
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 2) };
                 _flashNativeProgressTimeRun = new Run($"[{DateTime.Now:HH:mm:ss}] ")
@@ -10515,7 +10025,7 @@ namespace WpfApp1
                 _flashNativeProgressRun = new Run(message)
                 {
                     Foreground = FlashLogInfoBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 };
                 paragraph.Inlines.Add(_flashNativeProgressTimeRun);
                 paragraph.Inlines.Add(_flashNativeProgressRun);
@@ -10526,7 +10036,7 @@ namespace WpfApp1
 
         private void UpdateFlashNativeProgress(string message)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (_flashNativeProgressTimeRun != null && _flashNativeProgressRun != null)
                 {
@@ -10540,7 +10050,7 @@ namespace WpfApp1
         // 向FlashLogTextBox添加内容并自动滚动的辅助方法
         private void AppendToFlashLogTextBox(string content)
         {
-            System.Windows.Media.Brush brush = FlashLogDefaultBrush;
+            Avalonia.Media.IBrush brush = FlashLogDefaultBrush;
             bool bold = false;
 
             if (content.Contains("FAILED", StringComparison.OrdinalIgnoreCase) ||
@@ -10644,9 +10154,9 @@ namespace WpfApp1
         }
         
         // 查找父级控件的辅助方法
-        private T FindParent<T>(DependencyObject child) where T : DependencyObject
+        private T FindParent<T>(AvaloniaObject child) where T : AvaloniaObject
         {
-            DependencyObject parentObject = VisualTreeHelper.GetParent(child);
+            AvaloniaObject parentObject = VisualTreeHelper.GetParent(child);
             if (parentObject == null) return null;
             
             T parent = parentObject as T;
@@ -10722,8 +10232,8 @@ namespace WpfApp1
 
             try
             {
-                string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string scrcpyPath = Path.Combine(appDirectory, "platform-tools", "scrcpy.exe");
+                string appDirectory = AppPaths.Data;
+                string scrcpyPath = MacTools.Find("scrcpy");
                 if (File.Exists(scrcpyPath))
                 {
                     var maxFpsSlider = this.FindName("MaxFpsSlider") as Slider;
@@ -10784,7 +10294,7 @@ namespace WpfApp1
                         startedProcess.Exited += (sender, e) =>
                         {
                             AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] 自动投屏scrcpy进程已退出，等待设备重新连接...\n");
-                            Dispatcher.BeginInvoke(new Action(() =>
+                            UiDispatcher.Current.BeginInvoke(new Action(() =>
                             {
                                 CloseScrcpyControlBar();
                                 if (ReferenceEquals(scrcpyProcess, startedProcess))
@@ -10804,7 +10314,7 @@ namespace WpfApp1
                 }
                 else
                 {
-                    AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] ERROR: 未找到scrcpy.exe，请检查platform-tools目录！\n");
+                    AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] ERROR: 未找到scrcpy，请检查platform-tools目录！\n");
                 }
             }
             catch (Exception ex)
@@ -10819,8 +10329,8 @@ namespace WpfApp1
 
         private async void ExecuteFastbootCommandButton_Click(object sender, RoutedEventArgs e)
         {
-            var commandTextBox = this.FindName("FastbootCommandTextBox") as System.Windows.Controls.TextBox;
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var commandTextBox = this.FindName("FastbootCommandTextBox") as Avalonia.Controls.TextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             
             if (commandTextBox != null && logTextBox != null)
             {
@@ -10848,7 +10358,7 @@ namespace WpfApp1
 
         private void ClearFastbootLogButton_Click(object sender, RoutedEventArgs e)
         {
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             if (logTextBox != null)
             {
                 logTextBox.Document.Blocks.Clear();
@@ -10858,7 +10368,7 @@ namespace WpfApp1
 
         private async void ReadPartitionTableButton_Click(object sender, RoutedEventArgs e)
         {
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
             CancellationTokenSource? operationCancellation = null;
             
@@ -10869,7 +10379,7 @@ namespace WpfApp1
                     string fastbootPath = GetFastbootPath();
                     if (string.IsNullOrEmpty(fastbootPath))
                     {
-                        LogToFastboot("缺少fastboot.exe", "Red");
+                        LogToFastboot("缺少fastboot", "Red");
                         return;
                     }
                     
@@ -11046,7 +10556,7 @@ namespace WpfApp1
         
         private async void AdbReadPartitionTableButton_Click(object sender, RoutedEventArgs e)
         {
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
             CancellationTokenSource? operationCancellation = null;
             
@@ -11057,7 +10567,7 @@ namespace WpfApp1
                     string adbPath = GetAdbPath();
                     if (string.IsNullOrEmpty(adbPath))
                     {
-                        LogToFastboot("缺少adb.exe", "Red");
+                        LogToFastboot("缺少adb", "Red");
                         return;
                     }
 
@@ -11261,7 +10771,7 @@ namespace WpfApp1
             }
 
             bool hadItems = false;
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (dataGrid.ItemsSource != allPartitions)
                 {
@@ -11272,7 +10782,7 @@ namespace WpfApp1
                 if (hadItems)
                 {
                     allPartitions.Clear();
-                    dataGrid.Items.Refresh();
+                    dataGrid.RefreshItems();
                 }
             });
 
@@ -11282,7 +10792,7 @@ namespace WpfApp1
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 allPartitions.Clear();
                 if (partitions != null)
@@ -11292,14 +10802,14 @@ namespace WpfApp1
                         allPartitions.Add(p);
                     }
                 }
-                dataGrid.Items.Refresh();
+                dataGrid.RefreshItems();
                 DeactivateXiaomiScriptMode();
             });
         }
         
         private async void ErasePartitionButton_Click(object sender, RoutedEventArgs e)
         {
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
             CancellationTokenSource? operationCancellation = null;
             
@@ -11307,7 +10817,7 @@ namespace WpfApp1
             {
                 // 获取选中的分区
                 var selectedPartitions = new List<string>();
-                if (dataGrid.ItemsSource is ObservableCollection<PartitionInfo> partitions)
+                if (dataGrid.SourceItems() is ObservableCollection<PartitionInfo> partitions)
                 {
                     foreach (var partition in partitions)
                     {
@@ -11375,7 +10885,7 @@ namespace WpfApp1
                 dialog.ShowNewFolderButton = true;
 
                 var result = dialog.ShowDialog();
-                if (result == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
+                if (result == WpfCompat.DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
                 {
                     return dialog.SelectedPath;
                 }
@@ -11385,7 +10895,7 @@ namespace WpfApp1
 
         private async void ReadPartitionButton_Click(object sender, RoutedEventArgs e)
         {
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
             var partitionInfos = dataGrid?.ItemsSource as ObservableCollection<PartitionInfo>;
             CancellationTokenSource? operationCancellation = null;
@@ -11420,7 +10930,7 @@ namespace WpfApp1
                 
                 try
                 {
-                    string adbPath = GetToolPath("adb.exe");
+                    string adbPath = GetToolPath("adb");
                     if (string.IsNullOrEmpty(adbPath))
                     {
                         LogToFastboot("未找到adb工具", "Red");
@@ -11550,12 +11060,7 @@ namespace WpfApp1
 
                         if (Directory.Exists(saveDirectory))
                         {
-                            Process.Start(new ProcessStartInfo
-                            {
-                                FileName = "explorer.exe",
-                                Arguments = $"\"{saveDirectory}\"",
-                                UseShellExecute = true
-                            });
+                            MacShell.OpenFolder(saveDirectory);
                         }
                         LogToFastboot("回读完成，已打开保存目录", "Green");
                     }
@@ -11581,10 +11086,10 @@ namespace WpfApp1
 
         private void SelectFileButton_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as System.Windows.Controls.Button;
+            var button = sender as Avalonia.Controls.Button;
             if (button?.DataContext is PartitionInfo partition)
             {
-                var openFileDialog = new Microsoft.Win32.OpenFileDialog
+                var openFileDialog = new WpfCompat.OpenFileDialog
                 {
                     Filter = "Image Files (*.img)|*.img|All files (*.*)|*.*"
                 };
@@ -11596,7 +11101,7 @@ namespace WpfApp1
             }
         }
 
-        private void PartitionTableDataGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void PartitionTableDataGrid_MouseDoubleClick(object sender, TappedEventArgs e)
         {
             var dataGrid = sender as DataGrid;
             if (dataGrid?.SelectedItem is PartitionInfo partition)
@@ -11610,7 +11115,7 @@ namespace WpfApp1
                     return;
                 }
 
-                var openFileDialog = new Microsoft.Win32.OpenFileDialog
+                var openFileDialog = new WpfCompat.OpenFileDialog
                 {
                     Filter = "Image Files (*.img)|*.img|All files (*.*)|*.*"
                 };
@@ -11626,7 +11131,7 @@ namespace WpfApp1
 
         private async void WritePartitionButton_Click(object sender, RoutedEventArgs e)
         {
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
             CancellationTokenSource? operationCancellation = null;
             
@@ -11634,7 +11139,7 @@ namespace WpfApp1
             {
                 // 获取选中的分区
                 var selectedPartitions = new List<PartitionInfo>();
-                if (dataGrid.ItemsSource is ObservableCollection<PartitionInfo> partitions)
+                if (dataGrid.SourceItems() is ObservableCollection<PartitionInfo> partitions)
                 {
                     foreach (var partition in partitions)
                     {
@@ -11707,7 +11212,7 @@ namespace WpfApp1
                     _transferStartTime = DateTime.Now;
                     
                     // 更新UI显示初始状态
-                     Dispatcher.Invoke(() =>
+                     UiDispatcher.Current.Invoke(() =>
                      {
                          SetOperationProgressTag("0MB/s");
                      });
@@ -11745,7 +11250,7 @@ namespace WpfApp1
                     // 如果检测到设备处于Fastboot状态，先停止设备检测
                     if (currentConnectionType == "Fastboot")
                     {
-                        var simulatedStopButton = new System.Windows.Controls.Button
+                        var simulatedStopButton = new Avalonia.Controls.Button
                         {
                             Content = "停止检测设备"
                         };
@@ -11818,7 +11323,7 @@ namespace WpfApp1
                     EndFastbootVisualizationOperation(operationCancellation);
                     if (shouldResumeDeviceDetection)
                     {
-                        var simulatedStartButton = new System.Windows.Controls.Button
+                        var simulatedStartButton = new Avalonia.Controls.Button
                         {
                             Content = "开始检测设备"
                         };
@@ -11871,10 +11376,10 @@ namespace WpfApp1
                 return (false, "BAT 脚本中未找到 set_active a，无法确认脚本面向 A/B 设备。");
             }
 
-            string fastbootPath = GetToolPath("fastboot.exe");
+            string fastbootPath = GetToolPath("fastboot");
             if (string.IsNullOrWhiteSpace(fastbootPath))
             {
-                return (false, "未找到 fastboot.exe，无法确认设备槽位类型。");
+                return (false, "未找到 fastboot，无法确认设备槽位类型。");
             }
 
             string selectedSerial = GetSelectedDeviceSerial();
@@ -11914,7 +11419,7 @@ namespace WpfApp1
 
         private XiaomiFlashMode? ShowXiaomiFlashModeDialog(bool slotAModeAvailable, string slotAModeReason)
         {
-            var dialog = new System.Windows.Window
+            var dialog = new WpfCompat.WpfWindow
             {
                 Title = "选择小米线刷模式",
                 Owner = this,
@@ -11926,7 +11431,7 @@ namespace WpfApp1
                 Background = new SolidColorBrush(MediaColor.FromRgb(250, 251, 253))
             };
 
-            var root = new System.Windows.Controls.StackPanel
+            var root = new Avalonia.Controls.StackPanel
             {
                 Margin = new Thickness(22, 18, 22, 20)
             };
@@ -11934,7 +11439,7 @@ namespace WpfApp1
             {
                 Text = "请选择本次刷写方式",
                 FontSize = 17,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(38, 49, 66)),
                 Margin = new Thickness(0, 0, 0, 5)
             });
@@ -11946,13 +11451,13 @@ namespace WpfApp1
                 Margin = new Thickness(0, 0, 0, 16)
             });
 
-            var traditionalRadio = new System.Windows.Controls.RadioButton
+            var traditionalRadio = new Avalonia.Controls.RadioButton
             {
                 GroupName = "XiaomiFlashMode",
                 IsChecked = true,
                 Content = "传统模式",
                 FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 65, 85))
             };
             var traditionalCard = CreateXiaomiFlashModeCard(
@@ -11961,15 +11466,15 @@ namespace WpfApp1
                 true);
             root.Children.Add(traditionalCard);
 
-            var slotARadio = new System.Windows.Controls.RadioButton
+            var slotARadio = new Avalonia.Controls.RadioButton
             {
                 GroupName = "XiaomiFlashMode",
                 IsEnabled = slotAModeAvailable,
                 Content = "Slot_A 模式",
                 FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(124, 58, 237)),
-                ToolTip = slotAModeReason
+                [ToolTip.TipProperty] = slotAModeReason
             };
             var slotACard = CreateXiaomiFlashModeCard(
                 slotARadio,
@@ -11989,27 +11494,27 @@ namespace WpfApp1
                 Margin = new Thickness(4, 9, 4, 0)
             });
 
-            var buttons = new System.Windows.Controls.StackPanel
+            var buttons = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                 Margin = new Thickness(0, 20, 0, 0)
             };
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 88,
                 Height = 32,
                 Margin = new Thickness(0, 0, 10, 0)
             };
-            var startButton = new System.Windows.Controls.Button
+            var startButton = new Avalonia.Controls.Button
             {
                 Content = "开始刷写",
                 Width = 98,
                 Height = 32,
                 Background = new SolidColorBrush(MediaColor.FromRgb(196, 125, 232)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(196, 125, 232)),
-                Foreground = System.Windows.Media.Brushes.White
+                Foreground = Avalonia.Media.Brushes.White
             };
             cancelButton.Click += (_, _) => dialog.DialogResult = false;
             startButton.Click += (_, _) => dialog.DialogResult = true;
@@ -12029,11 +11534,11 @@ namespace WpfApp1
         }
 
         private static Border CreateXiaomiFlashModeCard(
-            System.Windows.Controls.RadioButton radioButton,
+            Avalonia.Controls.RadioButton radioButton,
             string description,
             bool isEnabled)
         {
-            var content = new System.Windows.Controls.StackPanel();
+            var content = new Avalonia.Controls.StackPanel();
             content.Children.Add(radioButton);
             content.Children.Add(new TextBlock
             {
@@ -12059,11 +11564,11 @@ namespace WpfApp1
         
         private async Task WritePartitionsUsingAdb(
             List<PartitionInfo> selectedPartitions,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            string adbPath = GetToolPath("adb.exe");
+            string adbPath = GetToolPath("adb");
             if (string.IsNullOrEmpty(adbPath))
             {
                 LogToFastboot("未找到adb工具", "Red");
@@ -12255,7 +11760,7 @@ namespace WpfApp1
         
         private async Task WritePartitionsUsingFastboot(
             List<PartitionInfo> selectedPartitions,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -12327,14 +11832,14 @@ namespace WpfApp1
 
         private async void BackupBasebandButton_Click(object sender, RoutedEventArgs e)
         {
-            var logTextBox = this.FindName("FastbootLogTextBox") as System.Windows.Controls.RichTextBox;
+            var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
             var partitionInfos = dataGrid?.ItemsSource as ObservableCollection<PartitionInfo>;
             CancellationTokenSource? operationCancellation = null;
             
             if (logTextBox == null)
             {
-                System.Windows.MessageBox.Show("发生内部错误：找不到日志文本框。");
+                WpfCompat.MessageBox.Show("发生内部错误：找不到日志文本框。");
                 return;
             }
 
@@ -12543,12 +12048,7 @@ namespace WpfApp1
             {
                 if (Directory.Exists(backupDir))
                 {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = "explorer.exe",
-                        Arguments = $"\"{backupDir}\"",
-                        UseShellExecute = true
-                    });
+                    MacShell.OpenFolder(backupDir);
                 }
 
             }
@@ -12692,76 +12192,12 @@ namespace WpfApp1
         
         private string GetFastbootPath()
         {
-            try
-            {
-                string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                // 优先使用flash文件夹中的fastboot.exe
-                string fastbootPath = Path.Combine(appDirectory, "platform-tools", "fastboot.exe");
-                
-                if (File.Exists(fastbootPath))
-                {
-                    return fastbootPath;
-                }
-                
-                // 尝试其他可能的路径
-                string[] possiblePaths = {
-                    Path.Combine(appDirectory, "platform-tools", "fastboot.exe"),
-                    Path.Combine(appDirectory, "fastboot.exe"),
-                    "fastboot.exe" // 系统PATH中的fastboot
-                };
-                
-                foreach (string path in possiblePaths)
-                {
-                    if (File.Exists(path))
-                    {
-                        return path;
-                    }
-                }
-                
-                return "fastboot"; // 假设在系统PATH中
-            }
-            catch
-            {
-                return "fastboot";
-            }
+            return MacTools.Find("fastboot");
         }
         
         private string GetAdbPath()
         {
-            try
-            {
-                string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string adbPath = Path.Combine(appDirectory, "platform-tools", "adb.exe");
-                
-                if (File.Exists(adbPath))
-                {
-                    return adbPath;
-                }
-                
-                // 尝试其他可能的路径
-                string[] possiblePaths = {
-                    Path.Combine(appDirectory, "adb.exe"),
-                    Path.Combine(appDirectory, "tools", "adb.exe"),
-                    "adb.exe" // 系统PATH中的adb
-                };
-                
-                foreach (string path in possiblePaths)
-                {
-                    if (File.Exists(path))
-                    {
-                        return path;
-                    }
-                }
-                
-                // 如果都找不到，仍然使用程序目录中的adb.exe路径
-                return Path.Combine(appDirectory, "platform-tools", "adb.exe");
-            }
-            catch
-            {
-                // 异常情况下也返回程序目录中的adb.exe路径
-                string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                return Path.Combine(appDirectory, "platform-tools", "adb.exe");
-            }
+            return MacTools.Find("adb");
         }
         
         private List<PartitionInfo> ParseAdbPartitionInfo(string adbOutput)
@@ -12847,15 +12283,15 @@ namespace WpfApp1
         // 选择小米刷机包文件夹
         private void SelectXiaomiFlashScriptButton_Click(object sender, RoutedEventArgs e)
         {
-            var folderDialog = new System.Windows.Forms.FolderBrowserDialog
+            var folderDialog = new WpfCompat.FolderBrowserDialog
             {
                 Description = "选择小米刷机包文件夹",
                 ShowNewFolderButton = false
             };
 
-            if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (folderDialog.ShowDialog() == WpfCompat.DialogResult.OK)
             {
-                var xiaomiFlashScriptPathTextBox = this.FindName("XiaomiFlashScriptPathTextBox") as System.Windows.Controls.TextBox;
+                var xiaomiFlashScriptPathTextBox = this.FindName("XiaomiFlashScriptPathTextBox") as Avalonia.Controls.TextBox;
                 if (xiaomiFlashScriptPathTextBox != null)
                 {
                     xiaomiFlashScriptPathTextBox.Text = folderDialog.SelectedPath;
@@ -12871,12 +12307,12 @@ namespace WpfApp1
             bool hasShownFailureMessage = false;
             // Missmatching检测相关变量
             bool hasMissmatchingDetected = false;
-            System.Windows.Threading.DispatcherTimer? missmatchingTimer = null;
+            Avalonia.Threading.DispatcherTimer? missmatchingTimer = null;
             
             try
             {
                 // 验证刷机包路径
-                var xiaomiFlashScriptPathTextBox = this.FindName("XiaomiFlashScriptPathTextBox") as System.Windows.Controls.TextBox;
+                var xiaomiFlashScriptPathTextBox = this.FindName("XiaomiFlashScriptPathTextBox") as Avalonia.Controls.TextBox;
                 if (xiaomiFlashScriptPathTextBox == null)
                 {
                     LogToFlashTextBox("错误: 未找到小米刷机包路径输入框控件");
@@ -12896,9 +12332,9 @@ namespace WpfApp1
                 }
 
                 // 检查复选框状态并确定要执行的bat文件
-                var completeWipeCheckBox = this.FindName("CompleteWipeCheckBox") as System.Windows.Controls.CheckBox;
-                var keepDataCheckBox = this.FindName("KeepDataCheckBox") as System.Windows.Controls.CheckBox;
-                var wipeAndLockBLCheckBox = this.FindName("WipeAndLockBLCheckBox") as System.Windows.Controls.CheckBox;
+                var completeWipeCheckBox = this.FindName("CompleteWipeCheckBox") as Avalonia.Controls.CheckBox;
+                var keepDataCheckBox = this.FindName("KeepDataCheckBox") as Avalonia.Controls.CheckBox;
+                var wipeAndLockBLCheckBox = this.FindName("WipeAndLockBLCheckBox") as Avalonia.Controls.CheckBox;
 
                 string batFileName = "";
                 string operationType = "";
@@ -12931,11 +12367,23 @@ namespace WpfApp1
                     return;
                 }
 
+                string? shellScriptPath = MacShell.ShellScriptFor(scriptPath);
+                if (shellScriptPath == null)
+                {
+                    LogToFlashTextBox($"错误: 刷机包中没有 macOS 可用的脚本 {Path.ChangeExtension(batFileName, ".sh")}");
+                    return;
+                }
+                if (!MacTools.IsAvailable("fastboot"))
+                {
+                    LogToFlashTextBox("错误: " + MacTools.InstallHint("fastboot"));
+                    return;
+                }
+
                 LogToFlashTextBox($"选择的刷机模式: {operationType}");
-                LogToFlashTextBox($"将执行脚本: {batFileName}");
+                LogToFlashTextBox($"将执行脚本: {Path.GetFileName(shellScriptPath)}");
 
                 // 禁用按钮防止重复操作
-var startXiaomiFlashButton = this.FindName("StartXiaomiFlashButton") as System.Windows.Controls.Button;
+var startXiaomiFlashButton = this.FindName("StartXiaomiFlashButton") as Avalonia.Controls.Button;
 if (startXiaomiFlashButton != null)
 {
     startXiaomiFlashButton.IsEnabled = false;
@@ -12947,13 +12395,13 @@ if (startXiaomiFlashButton != null)
                     _xiaomiFlashProgressState = null;
                     bootflash.Value = 0;
                     bootflash.Tag = "0MB/s  |  Time:0s";
-                    bootflash.Visibility = Visibility.Visible;
+                    bootflash.IsVisible = true;
                 }
                 
                 LogToFlashTextBox("开始小米线刷操作...");
 
                 // 获取程序根目录的flash文件夹
-                string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                string appDirectory = AppPaths.Data;
                 string flashDirectory = Path.Combine(appDirectory, "platform-tools");
 
                 // 如果flash文件夹不存在则创建
@@ -12989,8 +12437,8 @@ if (startXiaomiFlashButton != null)
                         {
                             StartInfo = new ProcessStartInfo
                             {
-                                FileName = "cmd.exe",
-                                Arguments = $"/c \"{scriptPath}\"",
+                                FileName = "/bin/bash",
+                                ArgumentList = { shellScriptPath },
                                 WorkingDirectory = flashDirectory,
                                 UseShellExecute = false,
                                 RedirectStandardOutput = true,
@@ -13004,7 +12452,7 @@ if (startXiaomiFlashButton != null)
                         {
                             if (!string.IsNullOrEmpty(args.Data))
                             {
-                                Dispatcher.Invoke(() => 
+                                UiDispatcher.Current.Invoke(() => 
                                 {
                                     LogToFlashTextBox($"[线刷] {args.Data}");
                                     
@@ -13025,7 +12473,7 @@ if (startXiaomiFlashButton != null)
                                         hasMissmatchingDetected = true;
                                         
                                         // 创建10秒定时器
-                                        missmatchingTimer = new System.Windows.Threading.DispatcherTimer();
+                                        missmatchingTimer = new Avalonia.Threading.DispatcherTimer();
                                         missmatchingTimer.Interval = TimeSpan.FromSeconds(10);
                                         missmatchingTimer.Tick += (timerSender, timerArgs) =>
                                         {
@@ -13034,13 +12482,13 @@ if (startXiaomiFlashButton != null)
                                             hasMissmatchingDetected = false;
                                             
                                             // 10秒后仍无新日志，弹出警告
-                                            System.Windows.MessageBox.Show("检测到Fastboot蜡笔了！\n\n请按以下步骤操作：\n1. 长按电源键加音量减\n2. 重新进入Fastboot\n3. 重新点击开始线刷",
+                                            WpfCompat.MessageBox.Show("检测到Fastboot蜡笔了！\n\n请按以下步骤操作：\n1. 长按电源键加音量减\n2. 重新进入Fastboot\n3. 重新点击开始线刷",
                                                           "警告", 
                                                           MessageBoxButton.OK, 
                                                           MessageBoxImage.Warning);
                                             
                                             // 重新启用按钮，让用户可以再次尝试
-                                            var startXiaomiFlashButton = this.FindName("StartXiaomiFlashButton") as System.Windows.Controls.Button;
+                                            var startXiaomiFlashButton = this.FindName("StartXiaomiFlashButton") as Avalonia.Controls.Button;
                                             if (startXiaomiFlashButton != null)
                                             {
                                                 startXiaomiFlashButton.IsEnabled = true;
@@ -13058,7 +12506,7 @@ if (startXiaomiFlashButton != null)
                                             lowerData.Contains("失败") || lowerData.Contains("错误")))
                                         {
                                             hasShownFailureMessage = true;
-                                            System.Windows.MessageBox.Show($"线刷失败！\n\n错误信息：{args.Data}\n\n连接不稳定，设备断开了，请重新进入Fastboot再试",
+                                            WpfCompat.MessageBox.Show($"线刷失败！\n\n错误信息：{args.Data}\n\n连接不稳定，设备断开了，请重新进入Fastboot再试",
                                                           "小米线刷失败", 
                                                           MessageBoxButton.OK, 
                                                           MessageBoxImage.Error);
@@ -13066,7 +12514,7 @@ if (startXiaomiFlashButton != null)
                                         // 检测Rebooting字样，弹出刷机完成提示
                                         else if (lowerData.Contains("rebooting"))
                                         {
-                                            System.Windows.MessageBox.Show("刷机完成！\n\n设备正在重启，请等待手机重启完成。",
+                                            WpfCompat.MessageBox.Show("刷机完成！\n\n设备正在重启，请等待手机重启完成。",
                                                           "小米线刷", 
                                                           MessageBoxButton.OK, 
                                                           MessageBoxImage.Information);
@@ -13080,7 +12528,7 @@ if (startXiaomiFlashButton != null)
                         {
                             if (!string.IsNullOrEmpty(args.Data))
                             {
-                                Dispatcher.Invoke(() => 
+                                UiDispatcher.Current.Invoke(() => 
                                 {
                                     LogToFlashTextBox($"[状态] {args.Data}");
                                     
@@ -13098,7 +12546,7 @@ if (startXiaomiFlashButton != null)
                                     // 检测2>&1字样，提示重新进入fastboot
                                     if (args.Data.Contains("2>&1"))
                                     {
-                                        System.Windows.MessageBox.Show("检测到设备未正确进入Fastboot模式！\n\n请按以下步骤操作：\n1. 断开设备连接\n2. 重新进入Fastboot模式\n3. 连接设备后再点击开始线刷",
+                                        WpfCompat.MessageBox.Show("检测到设备未正确进入Fastboot模式！\n\n请按以下步骤操作：\n1. 断开设备连接\n2. 重新进入Fastboot模式\n3. 连接设备后再点击开始线刷",
                                                       "需要重新进入Fastboot模式", 
                                                       MessageBoxButton.OK, 
                                                       MessageBoxImage.Warning);
@@ -13113,7 +12561,7 @@ if (startXiaomiFlashButton != null)
                                             lowerData.Contains("失败") || lowerData.Contains("错误")))
                                         {
                                             hasShownFailureMessage = true;
-                                            System.Windows.MessageBox.Show($"线刷失败！\n\n错误信息：{args.Data}\n\n请检查设备连接状态、驱动程序或刷机包是否正确。",
+                                            WpfCompat.MessageBox.Show($"线刷失败！\n\n错误信息：{args.Data}\n\n请检查设备连接状态、驱动程序或刷机包是否正确。",
                                                           "小米线刷失败", 
                                                           MessageBoxButton.OK, 
                                                           MessageBoxImage.Error);
@@ -13121,7 +12569,7 @@ if (startXiaomiFlashButton != null)
                                         // 检测Rebooting字样，弹出刷机完成提示
                                         else if (lowerData.Contains("rebooting"))
                                         {
-                                            System.Windows.MessageBox.Show("刷机完成！\n\n设备正在重启，请等待手机重启完成。",
+                                            WpfCompat.MessageBox.Show("刷机完成！\n\n设备正在重启，请等待手机重启完成。",
                                                           "小米线刷完成", 
                                                           MessageBoxButton.OK, 
                                                           MessageBoxImage.Information);
@@ -13136,7 +12584,7 @@ if (startXiaomiFlashButton != null)
                         process.BeginErrorReadLine();
                         process.WaitForExit();
 
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             if (process.ExitCode == 0)
                             {
@@ -13152,7 +12600,7 @@ if (startXiaomiFlashButton != null)
                     }
                     catch (Exception processEx)
                     {
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             CompleteXiaomiFlashProgress(succeeded: false);
                             LogToFlashTextBox($"执行脚本时发生错误: {processEx.Message}");
@@ -13168,7 +12616,7 @@ if (startXiaomiFlashButton != null)
             finally
             {
                 // 重新启用按钮
-var startXiaomiFlashButton = this.FindName("StartXiaomiFlashButton") as System.Windows.Controls.Button;
+var startXiaomiFlashButton = this.FindName("StartXiaomiFlashButton") as Avalonia.Controls.Button;
 if (startXiaomiFlashButton != null)
 {
     startXiaomiFlashButton.IsEnabled = true;
@@ -13636,7 +13084,7 @@ if (startXiaomiFlashButton != null)
                 string timestamp = DateTime.Now.ToString("HH:mm:ss");
                 
                 // 在UI线程中更新日志
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     // 创建新的Run元素用于添加带颜色的文本
                     var run = new Run($"[{timestamp}] {message}\n");
@@ -13645,32 +13093,32 @@ if (startXiaomiFlashButton != null)
                     if (message.Contains("安装成功") || message.Contains("安装完成"))
                     {
                         // 绿色显示安装成功和安装完成
-                        run.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(40, 167, 69)); // #28A745
+                        run.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(40, 167, 69)); // #28A745
                     }
                     else if (level == "成功")
                     {
                         // 绿色显示成功消息
-                        run.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(40, 167, 69)); // #28A745
+                        run.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(40, 167, 69)); // #28A745
                     }
                     else if (level == "错误")
                     {
                         // 红色显示错误消息
-                        run.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 53, 69)); // #DC3545
+                        run.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 53, 69)); // #DC3545
                     }
                     else if (level == "警告")
                     {
                         // 橙色显示警告消息
-                        run.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 165, 0)); // #FFA500
+                        run.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(255, 165, 0)); // #FFA500
                     }
                     else if (level == "信息")
                     {
                         // 蓝色显示信息消息
-                        run.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(23, 162, 184)); // #17A2B8
+                        run.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(23, 162, 184)); // #17A2B8
                     }
                     else
                     {
                         // 默认颜色
-                        run.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 51, 51)); // #333
+                        run.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 51, 51)); // #333
                     }
                     
                     // 将Run添加到TextBlock的Inlines集合中
@@ -13691,11 +13139,11 @@ if (startXiaomiFlashButton != null)
         }
         
         // 辅助方法：查找可视化子元素
-        private T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+        private T? FindVisualChild<T>(AvaloniaObject parent) where T : AvaloniaObject
         {
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
             {
-                DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+                AvaloniaObject child = VisualTreeHelper.GetChild(parent, i);
                 if (child is T)
                 {
                     return (T)child;
@@ -13814,7 +13262,7 @@ if (startXiaomiFlashButton != null)
     // 文件项数据模型
     public class FileItem : System.ComponentModel.INotifyPropertyChanged
     {
-        private ImageSource? _previewImage;
+        private IImage? _previewImage;
 
         public string Name { get; set; } = "";
         public string TimeText { get; set; } = "";
@@ -13823,7 +13271,7 @@ if (startXiaomiFlashButton != null)
         public bool IsArchive { get; set; }
         public bool IsImageFile { get; set; }
         public bool IsPreviewableImage { get; set; }
-        public ImageSource? PreviewImage
+        public IImage? PreviewImage
         {
             get => _previewImage;
             set
@@ -13949,11 +13397,11 @@ if (startXiaomiFlashButton != null)
     }
     
     // CPU代号到名称的映射方法
-public partial class MainWindow : Window
+public partial class MainWindow : WpfWindow
     {
         private void SocialMediaButton_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.Button button && button.Tag is string url)
+            if (sender is Avalonia.Controls.Button button && button.Tag is string url)
             {
                 try
                 {
@@ -13965,7 +13413,7 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    System.Windows.MessageBox.Show($"无法打开链接：{ex.Message}");
+                    WpfCompat.MessageBox.Show($"无法打开链接：{ex.Message}");
                 }
             }
         }
@@ -14030,66 +13478,8 @@ public partial class MainWindow : Window
         return cpuMapping.TryGetValue(cpuCode, out string cpuName) ? cpuName : "未知";
     }
     
-    private async Task<string> GetWindowsVersionAsync()
-    {
-        try
-        {
-            string wmicPath = "wmic";
-            var processStartInfo = new ProcessStartInfo
-            {
-                FileName = wmicPath,
-                Arguments = "os get Caption,OSArchitecture,Version /format:csv",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                StandardOutputEncoding = System.Text.Encoding.UTF8
-            };
-            
-            using (var process = new Process { StartInfo = processStartInfo })
-            {
-                process.Start();
-                string output = await process.StandardOutput.ReadToEndAsync();
-                await process.WaitForExitAsync();
-                
-                if (process.ExitCode == 0 && !string.IsNullOrEmpty(output))
-                {
-                    var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-                    foreach (var line in lines)
-                    {
-                        if (line.Contains("Microsoft Windows") && line.Contains(","))
-                        {
-                            var parts = line.Split(',');
-                            if (parts.Length >= 4)
-                            {
-                                string caption = parts[1]?.Trim();
-                                string architecture = parts[2]?.Trim();
-                                string version = parts[3]?.Trim();
-                                
-                                if (!string.IsNullOrEmpty(caption))
-                                {
-                                    // 提取Windows版本号，去掉中文后缀（专业版、旗舰版等）
-                                    var match = System.Text.RegularExpressions.Regex.Match(caption, @"Windows\s+(\d+(?:\.\d+)?)");
-                                    if (match.Success)
-                                    {
-                                        return $"Windows {match.Groups[1].Value}";
-                                    }
-                                    // 如果无法匹配到版本号，返回原始caption
-                                    return caption;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"获取Windows版本失败: {ex.Message}");
-        }
-        
-        return "--";
-    }
+    private static Task<string> GetSystemVersionAsync() => Task.FromResult(
+        $"macOS {Environment.OSVersion.Version} ({System.Runtime.InteropServices.RuntimeInformation.OSArchitecture})");
     
     // 传入文件到手机按钮点击事件
     private async void Button_Click_1(object sender, RoutedEventArgs e)
@@ -14097,16 +13487,16 @@ public partial class MainWindow : Window
        try
         {
             // 获取按钮对象并检查其内容来区分功能
-            if (sender is System.Windows.Controls.Button button)
+            if (sender is Avalonia.Controls.Button button)
             {
                 string action = button.Tag as string ?? "";
                 if (string.IsNullOrEmpty(action))
                 {
                     if (button.Content is string s) action = s;
-                    else if (button.Content is System.Windows.Controls.TextBlock tb) action = tb.Text;
-                    else if (button.Content is System.Windows.Controls.Panel panel)
+                    else if (button.Content is Avalonia.Controls.TextBlock tb) action = tb.Text;
+                    else if (button.Content is Avalonia.Controls.Panel panel)
                     {
-                        var childTb = panel.Children.OfType<System.Windows.Controls.TextBlock>().FirstOrDefault();
+                        var childTb = panel.Children.OfType<Avalonia.Controls.TextBlock>().FirstOrDefault();
                         action = childTb?.Text ?? (button.Content?.ToString() ?? "");
                     }
                     else
@@ -14161,7 +13551,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 操作过程中发生异常: {ex.Message}";
                 FileTransferLogTextBox.ScrollToEnd();
@@ -14171,18 +13561,18 @@ public partial class MainWindow : Window
     
         private sealed class RichTextBoxLogBuffer : IDisposable
         {
-            private readonly System.Windows.Controls.RichTextBox _richTextBox;
+            private readonly WpfCompat.RichTextBox _richTextBox;
             private readonly ConcurrentQueue<string> _queue = new ConcurrentQueue<string>();
             private readonly DispatcherTimer _timer;
             private readonly int _maxCharacters;
             private int _approxCharacterCount;
             private bool _disposed;
 
-            public RichTextBoxLogBuffer(System.Windows.Controls.RichTextBox richTextBox, TimeSpan interval, int maxCharacters)
+            public RichTextBoxLogBuffer(WpfCompat.RichTextBox richTextBox, TimeSpan interval, int maxCharacters)
             {
                 _richTextBox = richTextBox;
                 _maxCharacters = Math.Max(0, maxCharacters);
-                _timer = new DispatcherTimer(DispatcherPriority.Background, richTextBox.Dispatcher)
+                _timer = new DispatcherTimer(DispatcherPriority.Background)
                 {
                     Interval = interval
                 };
@@ -14207,13 +13597,13 @@ public partial class MainWindow : Window
                 if (_disposed) return;
                 if (_queue.IsEmpty) return;
 
-                if (_richTextBox.Dispatcher.CheckAccess())
+                if (UiDispatcher.Current.CheckAccess())
                 {
                     FlushCore();
                     return;
                 }
 
-                _richTextBox.Dispatcher.Invoke(FlushCore);
+                UiDispatcher.Current.Invoke(FlushCore);
             }
 
             private void FlushCore()
@@ -14256,13 +13646,13 @@ public partial class MainWindow : Window
             public void Dispose()
             {
                 if (_disposed) return;
-                if (_richTextBox.Dispatcher.CheckAccess())
+                if (UiDispatcher.Current.CheckAccess())
                 {
                     DisposeCore();
                     return;
                 }
 
-                _richTextBox.Dispatcher.Invoke(DisposeCore);
+                UiDispatcher.Current.Invoke(DisposeCore);
             }
 
             private void DisposeCore()
@@ -14316,14 +13706,14 @@ public partial class MainWindow : Window
 
         private void SetSystemZoneTransferProgress(double progress)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (SystemZoneProgressBar == null)
                 {
                     return;
                 }
 
-                SystemZoneProgressBar.Visibility = Visibility.Visible;
+                SystemZoneProgressBar.IsVisible = true;
                 SystemZoneProgressBar.Minimum = 0;
                 SystemZoneProgressBar.Maximum = 100;
                 double normalizedProgress = Math.Max(0, Math.Min(100, progress));
@@ -14361,7 +13751,7 @@ public partial class MainWindow : Window
 
         private void SetSystemZoneTransferFileProgress(int currentFileIndex, int totalFileCount)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (SystemZoneProgressBar == null)
                 {
@@ -14376,7 +13766,7 @@ public partial class MainWindow : Window
 
         private void SetSystemZoneTransferSpeed(double bytesPerSecond)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (SystemZoneProgressBar == null)
                 {
@@ -14585,10 +13975,10 @@ public partial class MainWindow : Window
 
         private async Task EnsureAdbServerRunningAsync(CancellationToken cancellationToken = default)
         {
-            string adbPath = GetToolPath("adb.exe");
+            string adbPath = GetToolPath("adb");
             if (string.IsNullOrWhiteSpace(adbPath))
             {
-                throw new FileNotFoundException("未找到 adb.exe");
+                throw new FileNotFoundException("未找到 adb");
             }
 
             var startInfo = new ProcessStartInfo
@@ -15263,32 +14653,32 @@ public partial class MainWindow : Window
 
 
         // 文件拖放到ListBox时的DragOver事件处理
-        private void FileListTextBox_DragOver(object sender, System.Windows.DragEventArgs e)
+        private void FileListTextBox_DragOver(object sender, Avalonia.Input.DragEventArgs e)
         {
             // 检查拖放的数据是否包含文件
-            if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+            if (e.Data.GetDataPresent(WpfCompat.DataFormats.FileDrop))
             {
-                e.Effects = System.Windows.DragDropEffects.Copy;
+                e.DragEffects = Avalonia.Input.DragDropEffects.Copy;
             }
             else
             {
-                e.Effects = System.Windows.DragDropEffects.None;
+                e.DragEffects = Avalonia.Input.DragDropEffects.None;
             }
             e.Handled = true;
         }
 
         // 文件拖放到ListBox时的Drop事件处理
-        private async void FileListTextBox_Drop(object sender, System.Windows.DragEventArgs e)
+        private async void FileListTextBox_Drop(object sender, Avalonia.Input.DragEventArgs e)
         {
             bool transferLockAcquired = false;
             try
             {
-                if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+                if (!e.Data.GetDataPresent(WpfCompat.DataFormats.FileDrop))
                 {
                     return;
                 }
 
-                string[] droppedPaths = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
+                string[] droppedPaths = (string[])e.Data.GetData(WpfCompat.DataFormats.FileDrop);
                 if (droppedPaths == null || droppedPaths.Length == 0)
                 {
                     return;
@@ -15437,7 +14827,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 SetSystemZoneTransferSpeed(0);
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 拖放传输过程中发生异常: {ex.Message}";
                     FileTransferLogTextBox.ScrollToEnd();
@@ -15543,7 +14933,7 @@ public partial class MainWindow : Window
         try
         {
             // 打开文件选择对话框
-            Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog()
+            WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog()
             {
                 Title = "选择要传输到手机的文件",
                 Filter = "所有文件 (*.*)|*.*",
@@ -15586,7 +14976,7 @@ public partial class MainWindow : Window
                     string targetPath = lastLoadedDirectory.EndsWith("/") ? lastLoadedDirectory + fileName : lastLoadedDirectory + "/" + fileName;
 
                     // 在文件传输日志窗口显示本次传输信息
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] [{i + 1}/{total}] 开始传输: {fileName}";
                         FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 源: {selectedFilePath}";
@@ -15614,7 +15004,7 @@ public partial class MainWindow : Window
                         transferredCompletedBytes += currentFileSize;
                         SetSystemZoneTransferProgress(CalculateTransferPercent(transferredCompletedBytes, totalBytes));
 
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] [{i + 1}/{total}] 传输成功: {fileName}";
                             FileTransferLogTextBox.ScrollToEnd();
@@ -15626,7 +15016,7 @@ public partial class MainWindow : Window
                         SetSystemZoneTransferProgress(Math.Min(
                             99,
                             CalculateTransferPercent(transferredCompletedBytes, totalBytes)));
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] [{i + 1}/{total}] 传输失败: {fileName}";
                             FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 错误: {ex.Message}";
@@ -15643,7 +15033,7 @@ public partial class MainWindow : Window
                 SetSystemZoneTransferSpeed(0);
 
                 // 汇总统计
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 传输完成：成功 {success}，失败 {failed}（共 {total}）";
                     FileTransferLogTextBox.ScrollToEnd();
@@ -15660,7 +15050,7 @@ public partial class MainWindow : Window
             SetSystemZoneTransferFileProgress(0, 0);
             SetSystemZoneTransferProgress(0);
             SetSystemZoneTransferSpeed(0);
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 传输过程中发生异常: {ex.Message}";
                 FileTransferLogTextBox.ScrollToEnd();
@@ -15673,7 +15063,7 @@ public partial class MainWindow : Window
         bool transferLockAcquired = false;
         try
         {
-            if (sender is System.Windows.Controls.Button transferOutButton)
+            if (sender is Avalonia.Controls.Button transferOutButton)
             {
                 transferOutButton.IsEnabled = false;
             }
@@ -15685,7 +15075,7 @@ public partial class MainWindow : Window
 
             if (selectedFiles.Count == 0)
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 请先选择要传出的文件";
                     FileTransferLogTextBox.ScrollToEnd();
@@ -15702,12 +15092,12 @@ public partial class MainWindow : Window
             }
             
             // 打开文件夹选择对话框
-            using (var dialog = new System.Windows.Forms.FolderBrowserDialog())
+            using (var dialog = new WpfCompat.FolderBrowserDialog())
             {
                 dialog.Description = "选择文件保存路径";
                 dialog.ShowNewFolderButton = true;
                 
-                if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                if (dialog.ShowDialog() == WpfCompat.DialogResult.OK)
                 {
                     string savePath = dialog.SelectedPath;
                     int total = selectedFiles.Count;
@@ -15726,7 +15116,7 @@ public partial class MainWindow : Window
                         SetSystemZoneTransferProgress(0);
                         SetSystemZoneTransferSpeed(0);
 
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] [{i + 1}/{total}] 开始传出文件: {selectedFileName}";
                             FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 手机路径: {phoneFilePath}";
@@ -15749,7 +15139,7 @@ public partial class MainWindow : Window
 
                             success++;
                             SetSystemZoneTransferProgress(100);
-                            Dispatcher.Invoke(() =>
+                            UiDispatcher.Current.Invoke(() =>
                             {
                                 FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] [{i + 1}/{total}] 文件传出成功: {selectedFileName}";
                                 FileTransferLogTextBox.ScrollToEnd();
@@ -15759,7 +15149,7 @@ public partial class MainWindow : Window
                         {
                             failed++;
                             SetSystemZoneTransferProgress(success * 100d / total);
-                            Dispatcher.Invoke(() =>
+                            UiDispatcher.Current.Invoke(() =>
                             {
                                 FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] [{i + 1}/{total}] 文件传出失败: {selectedFileName}";
                                 FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 错误: {ex.Message}";
@@ -15774,7 +15164,7 @@ public partial class MainWindow : Window
                             ? 100
                             : success * 100d / total);
                     SetSystemZoneTransferSpeed(0);
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 批量传出完成：成功 {success}，失败 {failed}（共 {total}）";
                         FileTransferLogTextBox.ScrollToEnd();
@@ -15787,7 +15177,7 @@ public partial class MainWindow : Window
             SetSystemZoneTransferFileProgress(0, 0);
             SetSystemZoneTransferProgress(0);
             SetSystemZoneTransferSpeed(0);
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 传出过程中发生异常: {ex.Message}";
                 FileTransferLogTextBox.ScrollToEnd();
@@ -15800,29 +15190,30 @@ public partial class MainWindow : Window
                 _systemZoneTransferLock.Release();
             }
 
-            if (sender is System.Windows.Controls.Button transferOutButton)
+            if (sender is Avalonia.Controls.Button transferOutButton)
             {
                 transferOutButton.IsEnabled = true;
             }
         }
     }
 
-         private void FileListTextBox_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+         private void FileListTextBox_ContextMenuOpening(object sender, ContextRequestedEventArgs e)
          {
-             if (sender is not System.Windows.Controls.ListBox listBox)
+             if (sender is not Avalonia.Controls.ListBox listBox)
              {
                  e.Handled = true;
                  return;
              }
 
-             System.Windows.Point mousePosition = Mouse.GetPosition(listBox);
-             DependencyObject? hit = listBox.InputHitTest(mousePosition) as DependencyObject;
+             if (!e.TryGetPosition(listBox, out Avalonia.Point mousePosition))
+                 return;
+             AvaloniaObject? hit = listBox.InputHitTest(mousePosition) as AvaloniaObject;
              ListBoxItem? itemContainer = hit as ListBoxItem;
              itemContainer ??= hit == null ? null : FindParent<ListBoxItem>(hit);
 
              bool isOverScrollBar = hit != null
-                 && (hit is System.Windows.Controls.Primitives.ScrollBar
-                     || FindParent<System.Windows.Controls.Primitives.ScrollBar>(hit) != null);
+                 && (hit is Avalonia.Controls.Primitives.ScrollBar
+                     || FindParent<Avalonia.Controls.Primitives.ScrollBar>(hit) != null);
              if (isOverScrollBar)
              {
                  e.Handled = true;
@@ -15833,12 +15224,12 @@ public partial class MainWindow : Window
              bool hasItemActions = contextItem != null && !contextItem.IsPlaceholder;
              _systemZoneContextMenuItem = hasItemActions ? contextItem : null;
 
-             SystemZoneNewFolderMenuItem.Visibility = hasItemActions ? Visibility.Collapsed : Visibility.Visible;
-             SystemZoneNewFileMenuItem.Visibility = hasItemActions ? Visibility.Collapsed : Visibility.Visible;
-             SystemZoneRenameMenuItem.Visibility = hasItemActions ? Visibility.Visible : Visibility.Collapsed;
-             SystemZoneDeleteMenuItem.Visibility = hasItemActions && !contextItem!.IsFile
-                 ? Visibility.Visible
-                 : Visibility.Collapsed;
+             SystemZoneNewFolderMenuItem.IsVisible = hasItemActions ? false : true;
+             SystemZoneNewFileMenuItem.IsVisible = hasItemActions ? false : true;
+             SystemZoneRenameMenuItem.IsVisible = hasItemActions ? true : false;
+             SystemZoneDeleteMenuItem.IsVisible = hasItemActions && !contextItem!.IsFile
+                 ? true
+                 : false;
 
              if (!hasItemActions)
              {
@@ -15883,7 +15274,7 @@ public partial class MainWindow : Window
                      break;
                  }
 
-                 System.Windows.MessageBox.Show(
+                 WpfCompat.MessageBox.Show(
                      validationError,
                      "重命名",
                      MessageBoxButton.OK,
@@ -15916,7 +15307,7 @@ public partial class MainWindow : Window
 
                  if (result.StdOut.Contains(existsMarker, StringComparison.Ordinal))
                  {
-                     System.Windows.MessageBox.Show(
+                     WpfCompat.MessageBox.Show(
                          $"当前目录已经存在名为“{newName}”的项目。",
                          "重命名",
                          MessageBoxButton.OK,
@@ -15942,7 +15333,7 @@ public partial class MainWindow : Window
              {
                  FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 重命名失败: {ex.Message}";
                  FileTransferLogTextBox.ScrollToEnd();
-                 System.Windows.MessageBox.Show(ex.Message, "重命名失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                 WpfCompat.MessageBox.Show(ex.Message, "重命名失败", MessageBoxButton.OK, MessageBoxImage.Error);
              }
              finally
              {
@@ -15959,7 +15350,7 @@ public partial class MainWindow : Window
              }
 
              string itemType = item.IsFile ? "文件" : "文件夹";
-             MessageBoxResult confirmation = System.Windows.MessageBox.Show(
+             MessageBoxResult confirmation = WpfCompat.MessageBox.Show(
                  $"确定要删除{itemType}“{item.Name}”吗？{(item.IsFile ? string.Empty : "\n文件夹内的全部内容也会被删除。")}",
                  $"删除{itemType}",
                  MessageBoxButton.YesNo,
@@ -16002,7 +15393,7 @@ public partial class MainWindow : Window
              {
                  FileTransferLogTextBox.Text += $"\n[{DateTime.Now:HH:mm:ss}] 删除失败: {ex.Message}";
                  FileTransferLogTextBox.ScrollToEnd();
-                 System.Windows.MessageBox.Show(ex.Message, "删除失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                 WpfCompat.MessageBox.Show(ex.Message, "删除失败", MessageBoxButton.OK, MessageBoxImage.Error);
              }
              finally
              {
@@ -16028,7 +15419,7 @@ public partial class MainWindow : Window
                      break;
                  }
 
-                 System.Windows.MessageBox.Show(
+                 WpfCompat.MessageBox.Show(
                      validationError,
                      isDirectory ? "新建文件夹" : "新建文件",
                      MessageBoxButton.OK,
@@ -16057,7 +15448,7 @@ public partial class MainWindow : Window
 
                  if (result.StdOut.Contains(existsMarker, StringComparison.Ordinal))
                  {
-                     System.Windows.MessageBox.Show(
+                     WpfCompat.MessageBox.Show(
                          $"当前目录已经存在名为“{entryName}”的项目。",
                          isDirectory ? "新建文件夹" : "新建文件",
                          MessageBoxButton.OK,
@@ -16083,7 +15474,7 @@ public partial class MainWindow : Window
                  FileTransferLogTextBox.Text +=
                      $"\n[{DateTime.Now:HH:mm:ss}] 新建{(isDirectory ? "文件夹" : "文件")}失败: {ex.Message}";
                  FileTransferLogTextBox.ScrollToEnd();
-                 System.Windows.MessageBox.Show(
+                 WpfCompat.MessageBox.Show(
                      ex.Message,
                      isDirectory ? "新建文件夹失败" : "新建文件失败",
                      MessageBoxButton.OK,
@@ -16101,7 +15492,7 @@ public partial class MainWindow : Window
              bool isRename = false)
          {
              string itemType = isDirectory ? "文件夹" : "文件";
-             var dialog = new Window
+             var dialog = new WpfWindow
              {
                  Title = isRename ? $"重命名{itemType}" : $"新建{itemType}",
                  Owner = this,
@@ -16122,19 +15513,19 @@ public partial class MainWindow : Window
              {
                  Text = isRename ? $"请输入新的{itemType}名称：" : $"请输入{itemType}名称：",
                  FontSize = 14,
-                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(65, 65, 65)),
+                 Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(65, 65, 65)),
                  Margin = new Thickness(0, 0, 0, 10)
              };
              Grid.SetRow(prompt, 0);
              layout.Children.Add(prompt);
 
-             var nameTextBox = new System.Windows.Controls.TextBox
+             var nameTextBox = new Avalonia.Controls.TextBox
              {
                  Text = initialName ?? (isDirectory ? "新建文件夹" : "新建文件.txt"),
                  Height = 34,
                  FontSize = 14,
                  Padding = new Thickness(8, 5, 8, 5),
-                 BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 122, 243)),
+                 BorderBrush = new SolidColorBrush(Avalonia.Media.Color.FromRgb(154, 122, 243)),
                  BorderThickness = new Thickness(1)
              };
              Grid.SetRow(nameTextBox, 1);
@@ -16142,24 +15533,24 @@ public partial class MainWindow : Window
 
              var buttons = new StackPanel
              {
-                 Orientation = System.Windows.Controls.Orientation.Horizontal,
-                 HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                 Orientation = Avalonia.Layout.Orientation.Horizontal,
+                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                  VerticalAlignment = VerticalAlignment.Bottom,
                  Margin = new Thickness(0, 18, 0, 0)
              };
-             var cancelButton = new System.Windows.Controls.Button
+             var cancelButton = new Avalonia.Controls.Button
              {
                  Content = "取消",
                  Width = 82,
                  Height = 30,
                  Margin = new Thickness(0, 0, 10, 0)
              };
-             var createButton = new System.Windows.Controls.Button
+             var createButton = new Avalonia.Controls.Button
              {
                  Content = isRename ? "确定" : "创建",
                  Width = 82,
                  Height = 30,
-                 Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 122, 243)),
+                 Background = new SolidColorBrush(Avalonia.Media.Color.FromRgb(154, 122, 243)),
                  Foreground = MediaBrushes.White,
                  IsDefault = true
              };
@@ -16171,7 +15562,7 @@ public partial class MainWindow : Window
              layout.Children.Add(buttons);
 
              dialog.Content = layout;
-             dialog.ContentRendered += (_, _) =>
+             dialog.Opened += (_, _) =>
              {
                  nameTextBox.Focus();
                  nameTextBox.SelectAll();
@@ -16215,9 +15606,9 @@ public partial class MainWindow : Window
              lastSelectedFileName = selectedFileItem?.Name ?? "";
          }
 
-         private void FileListTextBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+         private void FileListTextBox_PreviewMouseLeftButtonDown(object sender, PointerEventArgs e)
          {
-             if (e.OriginalSource is not DependencyObject source)
+             if (e.Source is not AvaloniaObject source)
              {
                  return;
              }
@@ -16231,7 +15622,7 @@ public partial class MainWindow : Window
              if (!fileItem.IsFile)
              {
                  itemContainer.IsSelected = false;
-                 if (e.ClickCount == 2)
+                 if (e.ClickCount() == 2)
                  {
                      _ = OpenSystemZoneFolderAsync(fileItem);
                  }
@@ -16281,10 +15672,10 @@ public partial class MainWindow : Window
              try
              {
                  // 查找ListBox控件
-                 var listBox = this.FindName("FileListTextBox") as System.Windows.Controls.ListBox;
+                 var listBox = this.FindName("FileListTextBox") as Avalonia.Controls.ListBox;
                  if (listBox == null)
                  {
-                     listBox = FindVisualChild<System.Windows.Controls.ListBox>(this);
+                     listBox = FindVisualChild<Avalonia.Controls.ListBox>(this);
                  }
  
                  if (listBox != null)
@@ -16292,7 +15683,7 @@ public partial class MainWindow : Window
                      listBox.Items.Clear();
                  }
 
-                 await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Render);
+                 await UiDispatcher.Yield(Avalonia.Threading.DispatcherPriority.Render);
                  List<FileItem>? detailedItems = await TryLoadSystemZoneFileDetailsAsync(path);
                  if (detailedItems != null)
                  {
@@ -16326,7 +15717,7 @@ public partial class MainWindow : Window
                      return;
                  }
  
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
  
                  // 创建进程启动信息
                  ProcessStartInfo startInfo = new ProcessStartInfo
@@ -16406,10 +15797,10 @@ public partial class MainWindow : Window
              catch (Exception ex)
              {
                  // 查找ListBox并显示错误信息
-                 var listBox = this.FindName("FileListTextBox") as System.Windows.Controls.ListBox;
+                 var listBox = this.FindName("FileListTextBox") as Avalonia.Controls.ListBox;
                  if (listBox == null)
                  {
-                     listBox = FindVisualChild<System.Windows.Controls.ListBox>(this);
+                     listBox = FindVisualChild<Avalonia.Controls.ListBox>(this);
                  }
  
                  if (listBox != null)
@@ -16487,7 +15878,7 @@ public partial class MainWindow : Window
              }
          }
 
-         private async Task<System.Windows.Media.Imaging.BitmapImage?> LoadSystemZoneImagePreviewAsync(
+         private async Task<BitmapImage?> LoadSystemZoneImagePreviewAsync(
              string remotePath,
              CancellationToken cancellationToken)
          {
@@ -16496,7 +15887,7 @@ public partial class MainWindow : Window
                  Process? process = null;
                  try
                  {
-                     string adbPath = GetToolPath("adb.exe");
+                     string adbPath = GetToolPath("adb");
                      var startInfo = new ProcessStartInfo
                      {
                          FileName = adbPath,
@@ -16531,13 +15922,7 @@ public partial class MainWindow : Window
                      }
 
                      stream.Position = 0;
-                     var bitmap = new System.Windows.Media.Imaging.BitmapImage();
-                     bitmap.BeginInit();
-                     bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                     bitmap.DecodePixelWidth = 144;
-                     bitmap.StreamSource = stream;
-                     bitmap.EndInit();
-                     bitmap.Freeze();
+                     var bitmap = BitmapImage.DecodeToWidth(stream, 144);
                      return bitmap;
                  }
                  catch (OperationCanceledException)
@@ -16570,9 +15955,9 @@ public partial class MainWindow : Window
          {
              if (SystemZoneLoadingOverlay != null)
              {
-                 SystemZoneLoadingOverlay.Visibility = isLoading
-                     ? Visibility.Visible
-                     : Visibility.Collapsed;
+                 SystemZoneLoadingOverlay.IsVisible = isLoading
+                     ? true
+                     : false;
              }
          }
 
@@ -16620,7 +16005,7 @@ public partial class MainWindow : Window
          private async Task<(int ExitCode, string StdOut, string StdErr)> RunSystemZoneAdbCommandAsync(
              string command)
          {
-             string adbPath = GetToolPath("adb.exe");
+             string adbPath = GetToolPath("adb");
              var startInfo = new ProcessStartInfo
              {
                  FileName = adbPath,
@@ -16734,7 +16119,7 @@ public partial class MainWindow : Window
 
         private void ShowSystemZoneLoadError(string message)
         {
-            if (FindName("FileListTextBox") is System.Windows.Controls.ListBox listBox)
+            if (FindName("FileListTextBox") is Avalonia.Controls.ListBox listBox)
             {
                 listBox.Items.Clear();
             }
@@ -16796,7 +16181,7 @@ public partial class MainWindow : Window
 
             if (selectedFiles.Count == 0)
             {
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     "请先选择要删除的文件。",
                     "删除文件",
                     MessageBoxButton.OK,
@@ -16804,7 +16189,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (sender is System.Windows.Controls.Button deleteButton)
+            if (sender is Avalonia.Controls.Button deleteButton)
             {
                 deleteButton.IsEnabled = false;
             }
@@ -16875,7 +16260,7 @@ public partial class MainWindow : Window
 
                 if (failedCount > 0)
                 {
-                    System.Windows.MessageBox.Show(
+                    WpfCompat.MessageBox.Show(
                         $"删除完成：成功 {successCount} 个，失败 {failedCount} 个。\n请查看传输日志了解失败原因。",
                         "删除文件",
                         MessageBoxButton.OK,
@@ -16891,7 +16276,7 @@ public partial class MainWindow : Window
                     $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 删除文件时发生错误: {ex.Message}\n";
                 FileTransferLogTextBox.ScrollToEnd();
 
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     $"删除文件失败：{ex.Message}",
                     "删除文件",
                     MessageBoxButton.OK,
@@ -16899,7 +16284,7 @@ public partial class MainWindow : Window
             }
             finally
             {
-                if (sender is System.Windows.Controls.Button button)
+                if (sender is Avalonia.Controls.Button button)
                 {
                     button.IsEnabled = true;
                 }
@@ -16950,14 +16335,14 @@ public partial class MainWindow : Window
 
         private async void InstallApkButton_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.Button installButton)
+            if (sender is Avalonia.Controls.Button installButton)
             {
                 installButton.IsEnabled = false;
             }
 
             try
             {
-                Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog();
+                WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog();
                 openFileDialog.Filter = "APK 安装包 (*.apk;*.apk.*)|*.apk;*.apk.*|所有文件 (*.*)|*.*";
                 openFileDialog.Multiselect = true; // 启用多文件选择
 
@@ -16970,7 +16355,7 @@ public partial class MainWindow : Window
 
                     if (apkPaths.Length == 0)
                     {
-                        System.Windows.MessageBox.Show(
+                        WpfCompat.MessageBox.Show(
                             "请选择 .apk 或 .apk.数字 格式的安装包。",
                             "安装 APK",
                             MessageBoxButton.OK,
@@ -16984,7 +16369,7 @@ public partial class MainWindow : Window
                             $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 已忽略 {ignoredFileCount} 个无法识别的文件\n";
                     }
 
-                    string adbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", "adb.exe");
+                    string adbPath = MacTools.Find("adb");
                     string selectedSerial = GetSelectedDeviceSerial();
 
                     if (!File.Exists(adbPath))
@@ -17021,7 +16406,7 @@ public partial class MainWindow : Window
             }
             finally
             {
-                if (sender is System.Windows.Controls.Button button)
+                if (sender is Avalonia.Controls.Button button)
                 {
                     button.IsEnabled = true;
                 }
@@ -17230,9 +16615,9 @@ public partial class MainWindow : Window
             SetSystemZoneTransferFileProgress(currentFileIndex, totalFileCount);
         }
 
-         private async void FileListTextBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+         private async void FileListTextBox_MouseDoubleClick(object sender, TappedEventArgs e)
          {
-             if (e.OriginalSource is not DependencyObject source)
+             if (e.Source is not AvaloniaObject source)
              {
                  return;
              }
@@ -17250,7 +16635,7 @@ public partial class MainWindow : Window
 
         private void SelectOfpFileButton_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog
+            var dialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择 OPPO/Realme OFP 固件",
                 Filter = "OFP 固件 (*.ofp)|*.ofp|所有文件 (*.*)|*.*",
@@ -17270,7 +16655,7 @@ public partial class MainWindow : Window
             string sourcePath = OfpFilePathTextBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
             {
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     "请先选择有效的 OFP 固件文件。",
                     "解包 OFP",
                     MessageBoxButton.OK,
@@ -17279,10 +16664,10 @@ public partial class MainWindow : Window
             }
 
             string defaultOutputDirectory = Path.Combine(
-                Path.GetDirectoryName(sourcePath) ?? AppDomain.CurrentDomain.BaseDirectory,
+                Path.GetDirectoryName(sourcePath) ?? AppPaths.Data,
                 Path.GetFileNameWithoutExtension(sourcePath) + "_解包");
 
-            using var folderDialog = new System.Windows.Forms.FolderBrowserDialog
+            using var folderDialog = new WpfCompat.FolderBrowserDialog
             {
                 Description = "选择 OFP 解包输出目录",
                 SelectedPath = Directory.Exists(defaultOutputDirectory)
@@ -17290,7 +16675,7 @@ public partial class MainWindow : Window
                     : Path.GetDirectoryName(sourcePath)
             };
 
-            if (folderDialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+            if (folderDialog.ShowDialog() != WpfCompat.DialogResult.OK)
             {
                 return;
             }
@@ -17338,7 +16723,7 @@ public partial class MainWindow : Window
                     : "COLOR:Orange|[OFP] 解包完成，未发现 super 文件");
                 AppendSuperLog("=== OFP 解包任务结束 ===");
 
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     superFileCount > 0
                         ? $"OFP 解包完成，共提取 {superFileCount} 个 super 文件。\n\n输出目录：{outputDirectory}"
                         : $"OFP 解包完成，但文件表中未发现 super 文件。\n请检查 ProFile.xml 和 super_map.csv.txt。\n\n输出目录：{outputDirectory}",
@@ -17355,7 +16740,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 AppendSuperLog($"COLOR:Red|[OFP] 解包失败: {ex.Message}");
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     $"OFP 解包失败：{ex.Message}",
                     "解包 OFP",
                     MessageBoxButton.OK,
@@ -17382,7 +16767,7 @@ public partial class MainWindow : Window
 
         private void SelectOfpSuperPartsFolderButton_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog
+            var dialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择 Super 分段文件",
                 Filter = "Super 分段镜像 (super*.img;super*.bin;super*.raw;super*.sparse)|super*.img;super*.bin;super*.raw;super*.sparse|镜像文件 (*.img;*.bin;*.raw;*.sparse)|*.img;*.bin;*.raw;*.sparse|所有文件 (*.*)|*.*",
@@ -17429,7 +16814,7 @@ public partial class MainWindow : Window
         private OfpSuperVariant? ShowOfpSuperVariantDialog(
             IReadOnlyList<OfpSuperVariant> variants)
         {
-            var window = new System.Windows.Window
+            var window = new WpfCompat.WpfWindow
             {
                 Title = "选择 Super 版本",
                 Owner = this,
@@ -17438,9 +16823,9 @@ public partial class MainWindow : Window
                 ResizeMode = ResizeMode.NoResize,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ShowInTaskbar = false,
-                Background = System.Windows.Media.Brushes.White
+                Background = Avalonia.Media.Brushes.White
             };
-            var root = new System.Windows.Controls.Grid
+            var root = new Avalonia.Controls.Grid
             {
                 Margin = new Thickness(18)
             };
@@ -17456,44 +16841,44 @@ public partial class MainWindow : Window
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 51, 51)),
                 TextWrapping = TextWrapping.Wrap
             };
-            System.Windows.Controls.Grid.SetRow(message, 0);
+            Avalonia.Controls.Grid.SetRow(message, 0);
 
-            var selector = new System.Windows.Controls.ComboBox
+            var selector = new Avalonia.Controls.ComboBox
             {
                 ItemsSource = variants,
-                DisplayMemberPath = nameof(OfpSuperVariant.DisplayName),
+                DisplayMemberBinding = new Binding(nameof(OfpSuperVariant.DisplayName)),
                 SelectedIndex = 0,
                 Height = 32,
                 VerticalContentAlignment = VerticalAlignment.Center
             };
-            System.Windows.Controls.Grid.SetRow(selector, 2);
+            Avalonia.Controls.Grid.SetRow(selector, 2);
 
-            var buttons = new System.Windows.Controls.StackPanel
+            var buttons = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
             };
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 82,
                 Height = 30,
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            var confirmButton = new System.Windows.Controls.Button
+            var confirmButton = new Avalonia.Controls.Button
             {
                 Content = "确认",
                 Width = 82,
                 Height = 30,
                 Background = new SolidColorBrush(MediaColor.FromRgb(224, 188, 245)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(224, 188, 245)),
-                Foreground = System.Windows.Media.Brushes.White
+                Foreground = Avalonia.Media.Brushes.White
             };
             cancelButton.Click += (_, _) => window.DialogResult = false;
             confirmButton.Click += (_, _) => window.DialogResult = true;
             buttons.Children.Add(cancelButton);
             buttons.Children.Add(confirmButton);
-            System.Windows.Controls.Grid.SetRow(buttons, 4);
+            Avalonia.Controls.Grid.SetRow(buttons, 4);
 
             root.Children.Add(message);
             root.Children.Add(selector);
@@ -17520,7 +16905,7 @@ public partial class MainWindow : Window
 
             if (File.Exists(outputPath))
             {
-                MessageBoxResult overwrite = System.Windows.MessageBox.Show(
+                MessageBoxResult overwrite = WpfCompat.MessageBox.Show(
                     $"输出文件已存在，是否覆盖？\n\n{outputPath}",
                     "合并 OFP 分段 Super",
                     MessageBoxButton.YesNo,
@@ -17582,7 +16967,7 @@ public partial class MainWindow : Window
 
         private void SelectOpsFileButton_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog
+            var dialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择一加 OPS 固件",
                 Filter = "OPS 固件 (*.ops)|*.ops|所有文件 (*.*)|*.*",
@@ -17602,7 +16987,7 @@ public partial class MainWindow : Window
             string sourcePath = OpsFilePathTextBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
             {
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     "请先选择有效的 OPS 固件文件。",
                     "解包 OPS",
                     MessageBoxButton.OK,
@@ -17611,10 +16996,10 @@ public partial class MainWindow : Window
             }
 
             string defaultOutputDirectory = Path.Combine(
-                Path.GetDirectoryName(sourcePath) ?? AppDomain.CurrentDomain.BaseDirectory,
+                Path.GetDirectoryName(sourcePath) ?? AppPaths.Data,
                 Path.GetFileNameWithoutExtension(sourcePath) + "_解包");
 
-            using var folderDialog = new System.Windows.Forms.FolderBrowserDialog
+            using var folderDialog = new WpfCompat.FolderBrowserDialog
             {
                 Description = "选择 OPS 解包输出目录",
                 SelectedPath = Directory.Exists(defaultOutputDirectory)
@@ -17622,7 +17007,7 @@ public partial class MainWindow : Window
                     : Path.GetDirectoryName(sourcePath)
             };
 
-            if (folderDialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+            if (folderDialog.ShowDialog() != WpfCompat.DialogResult.OK)
             {
                 return;
             }
@@ -17655,7 +17040,7 @@ public partial class MainWindow : Window
                 AppendSuperLog($"COLOR:Green|[OPS] 解包完成，共输出 {extractedFileCount} 个文件");
                 AppendSuperLog("=== OPS 解包任务结束 ===");
 
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     $"OPS 解包完成，共输出 {extractedFileCount} 个文件。\n\n输出目录：{outputDirectory}",
                     "解包 OPS",
                     MessageBoxButton.OK,
@@ -17670,7 +17055,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 AppendSuperLog($"COLOR:Red|[OPS] 解包失败: {ex.Message}");
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     $"OPS 解包失败：{ex.Message}",
                     "解包 OPS",
                     MessageBoxButton.OK,
@@ -17685,28 +17070,28 @@ public partial class MainWindow : Window
 
         private void SelectImageDirButton_Click(object sender, RoutedEventArgs e)
         {
-            var folderDialog = new System.Windows.Forms.FolderBrowserDialog
+            var folderDialog = new WpfCompat.FolderBrowserDialog
             {
                 Description = "请选择包含需要刷入镜像的文件夹",
                 ShowNewFolderButton = false
             };
 
-            if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (folderDialog.ShowDialog() == WpfCompat.DialogResult.OK)
             {
                 string selectedPath = folderDialog.SelectedPath;
-                var tb = this.FindName("ImageDirTextBox") as System.Windows.Controls.TextBox;
+                var tb = this.FindName("ImageDirTextBox") as Avalonia.Controls.TextBox;
                 if (tb != null)
                 {
                     tb.Text = selectedPath;
-                    tb.Foreground = System.Windows.Media.Brushes.Black;
+                    tb.Foreground = Avalonia.Media.Brushes.Black;
                 }
             }
         }
 
         private void GenerateFlashScriptButton_Click(object sender, RoutedEventArgs e)
         {
-            var tb = this.FindName("ImageDirTextBox") as System.Windows.Controls.TextBox;
-            var logBox = this.FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+            var tb = this.FindName("ImageDirTextBox") as Avalonia.Controls.TextBox;
+            var logBox = this.FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
             void Log(string msg)
             {
                 if (logBox != null)
@@ -17783,14 +17168,14 @@ public partial class MainWindow : Window
 
             sb.AppendLine("echo 所有分区刷入完成");
             sb.AppendLine("echo 操作完成");
-            sb.AppendLine("pause");
+            
 
-            string scriptPath = System.IO.Path.Combine(folderPath, "flash.bat");
+            string scriptPath = System.IO.Path.Combine(folderPath, "flash.sh");
             try
             {
                 System.IO.File.WriteAllText(scriptPath, sb.ToString(), System.Text.Encoding.UTF8);
                 Log($"脚本已生成：{scriptPath}");
-                System.Diagnostics.Process.Start("explorer.exe", folderPath);
+                MacShell.OpenFolder(folderPath);
             }
             catch (Exception ex)
             {
@@ -17808,27 +17193,27 @@ public partial class MainWindow : Window
 
         private void SelectUnpackedFolderButton_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new System.Windows.Forms.FolderBrowserDialog
+            var dialog = new WpfCompat.FolderBrowserDialog
             {
                 Description = "请选择解包好的文件夹",
                 ShowNewFolderButton = false
             };
 
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (dialog.ShowDialog() == WpfCompat.DialogResult.OK)
             {
-                var tb = FindName("UnpackedFolderTextBox") as System.Windows.Controls.TextBox;
+                var tb = FindName("UnpackedFolderTextBox") as Avalonia.Controls.TextBox;
                 if (tb != null)
                 {
                     tb.Text = dialog.SelectedPath;
-                    tb.Foreground = System.Windows.Media.Brushes.Black;
+                    tb.Foreground = Avalonia.Media.Brushes.Black;
                 }
             }
         }
 
         private async void StartConvertFlashButton_Click(object sender, RoutedEventArgs e)
         {
-            var tb = FindName("UnpackedFolderTextBox") as System.Windows.Controls.TextBox;
-            var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+            var tb = FindName("UnpackedFolderTextBox") as Avalonia.Controls.TextBox;
+            var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
             void Log(string m)
             {
                 if (logBox != null)
@@ -17958,7 +17343,7 @@ public partial class MainWindow : Window
         {
             try
             {
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string serial = GetSelectedDeviceSerial();
                 string args = string.IsNullOrWhiteSpace(serial)
                     ? "shell ls -l /dev/block/by-name/"
@@ -17985,9 +17370,9 @@ public partial class MainWindow : Window
                     }
                 }
                 names = names.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n).ToList();
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
-                    var combo = FindName("ReadPartitionComboBox") as System.Windows.Controls.ComboBox;
+                    var combo = FindName("ReadPartitionComboBox") as Avalonia.Controls.ComboBox;
                     if (combo != null)
                     {
                         combo.ItemsSource = null;
@@ -17996,17 +17381,15 @@ public partial class MainWindow : Window
                         if (names.Count > 0)
                         {
                             combo.IsEditable = false;
-                            combo.IsReadOnly = false;
                             combo.SelectedIndex = 0;
                         }
                         else
                         {
                             combo.IsEditable = true;
-                            combo.IsReadOnly = true;
                             combo.Text = "未读取到分区";
                         }
                     }
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 已读取分区表，共 {names.Count} 项\n");
@@ -18016,9 +17399,9 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：{ex.Message}\n");
@@ -18032,12 +17415,12 @@ public partial class MainWindow : Window
         {
             try
             {
-                var combo = FindName("ReadPartitionComboBox") as System.Windows.Controls.ComboBox;
+                var combo = FindName("ReadPartitionComboBox") as Avalonia.Controls.ComboBox;
                 string name = combo?.SelectedItem as string;
                 if (string.IsNullOrWhiteSpace(name)) name = combo?.Text?.Trim();
                 if (string.IsNullOrWhiteSpace(name) || name.Contains("读取分区表") || name.Contains("未读取到分区"))
                 {
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：未选择有效分区\n");
@@ -18046,7 +17429,7 @@ public partial class MainWindow : Window
                     return;
                 }
                 string defaultDir = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                var sfd = new Microsoft.Win32.SaveFileDialog
+                var sfd = new WpfCompat.SaveFileDialog
                 {
                     Title = "选择保存路径",
                     FileName = $"{name}.img",
@@ -18056,7 +17439,7 @@ public partial class MainWindow : Window
                 bool? dialogResult = sfd.ShowDialog();
                 if (dialogResult != true || string.IsNullOrWhiteSpace(sfd.FileName))
                 {
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 已取消保存\n");
@@ -18065,7 +17448,7 @@ public partial class MainWindow : Window
                     return;
                 }
                 string outPath = sfd.FileName;
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string serial = GetSelectedDeviceSerial();
                 string args = string.IsNullOrWhiteSpace(serial)
                     ? $"exec-out dd if=/dev/block/by-name/{name}"
@@ -18091,9 +17474,9 @@ public partial class MainWindow : Window
                     string err = p.StandardError.ReadToEnd();
                     if (!string.IsNullOrEmpty(err))
                     {
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
-                            var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                            var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                             if (logBox != null)
                             {
                                 logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 警告：{err}\n");
@@ -18102,9 +17485,9 @@ public partial class MainWindow : Window
                         });
                     }
                 });
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 已提取 {name} 到: {outPath}\n");
@@ -18114,9 +17497,9 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：{ex.Message}\n");
@@ -18148,8 +17531,8 @@ public partial class MainWindow : Window
                             StandardErrorEncoding = Encoding.UTF8
                         }
                     };
-                    p.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) Dispatcher.Invoke(() => onLine(e.Data)); };
-                    p.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) Dispatcher.Invoke(() => onLine(e.Data)); };
+                    p.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) UiDispatcher.Current.Invoke(() => onLine(e.Data)); };
+                    p.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) UiDispatcher.Current.Invoke(() => onLine(e.Data)); };
                     p.Start();
                     p.BeginOutputReadLine();
                     p.BeginErrorReadLine();
@@ -18165,12 +17548,12 @@ public partial class MainWindow : Window
         {
             try
             {
-                var combo = FindName("ReadPartitionComboBox") as System.Windows.Controls.ComboBox;
+                var combo = FindName("ReadPartitionComboBox") as Avalonia.Controls.ComboBox;
                 string name = combo?.SelectedItem as string;
                 if (string.IsNullOrWhiteSpace(name)) name = combo?.Text?.Trim();
                 if (string.IsNullOrWhiteSpace(name) || name.Contains("读取分区表") || name.Contains("未读取到分区"))
                 {
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：未选择有效分区\n");
@@ -18179,7 +17562,7 @@ public partial class MainWindow : Window
                     return;
                 }
                 string defaultDir = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                var sfd = new Microsoft.Win32.SaveFileDialog
+                var sfd = new WpfCompat.SaveFileDialog
                 {
                     Title = "选择保存路径",
                     FileName = $"{name}.img",
@@ -18189,7 +17572,7 @@ public partial class MainWindow : Window
                 bool? dialogResult = sfd.ShowDialog();
                 if (dialogResult != true || string.IsNullOrWhiteSpace(sfd.FileName))
                 {
-                    var logCancel = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logCancel = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logCancel != null)
                     {
                         logCancel.AppendText($"[{DateTime.Now:HH:mm:ss}] 已取消保存\n");
@@ -18198,7 +17581,7 @@ public partial class MainWindow : Window
                     return;
                 }
                 string outPath = sfd.FileName;
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string serial = GetSelectedDeviceSerial();
                 string devicePath = $"/sdcard/{name}_original.img";
                 string baseCmd = $"dd if=/dev/block/by-name/{name} of={devicePath} bs=4096 && sync";
@@ -18216,7 +17599,7 @@ public partial class MainWindow : Window
                     lsCheck = await GetCommandOutput(adbPath, string.IsNullOrWhiteSpace(serial) ? $"shell ls -l {devicePath}" : $"-s {serial} shell ls -l {devicePath}");
                     if (string.IsNullOrWhiteSpace(lsCheck) || !lsCheck.Contains(name + "_original.img"))
                     {
-                        var logFail = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                        var logFail = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                         if (logFail != null)
                         {
                             logFail.AppendText($"[{DateTime.Now:HH:mm:ss}] 设备端生成失败，尝试直流到电脑...\n");
@@ -18250,9 +17633,9 @@ public partial class MainWindow : Window
                                 string err = p.StandardError.ReadToEnd();
                                 if (!string.IsNullOrEmpty(err))
                                 {
-                                    Dispatcher.Invoke(() =>
+                                    UiDispatcher.Current.Invoke(() =>
                                     {
-                                        var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                                        var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                                         if (logBox != null)
                                         {
                                             logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 警告：{err}\n");
@@ -18269,9 +17652,9 @@ public partial class MainWindow : Window
                             catch { okStream = false; }
                             if (!okStream)
                             {
-                                Dispatcher.Invoke(() =>
+                                UiDispatcher.Current.Invoke(() =>
                                 {
-                                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                                     if (logBox != null)
                                     {
                                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：直流失败，未生成文件\n");
@@ -18281,9 +17664,9 @@ public partial class MainWindow : Window
                             }
                             else
                             {
-                                Dispatcher.Invoke(() =>
+                                UiDispatcher.Current.Invoke(() =>
                                 {
-                                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                                     if (logBox != null)
                                     {
                                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 已提取 {name} 到: {outPath}\n");
@@ -18294,9 +17677,9 @@ public partial class MainWindow : Window
                         }
                         catch (Exception ex2)
                         {
-                            Dispatcher.Invoke(() =>
+                            UiDispatcher.Current.Invoke(() =>
                             {
-                                var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                                var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                                 if (logBox != null)
                                 {
                                     logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：直流异常：{ex2.Message}\n");
@@ -18322,9 +17705,9 @@ public partial class MainWindow : Window
                 }
                 if (!ok)
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
-                        var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                        var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                         if (logBox != null)
                         {
                             logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：拉取失败，未生成文件。adb输出：{pullResult}\n");
@@ -18335,9 +17718,9 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
-                        var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                        var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                         if (logBox != null)
                         {
                             logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 已提取 {name} 到: {outPath}\n");
@@ -18348,9 +17731,9 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
-                    var logBox = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var logBox = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (logBox != null)
                     {
                         logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：{ex.Message}\n");
@@ -18364,12 +17747,12 @@ public partial class MainWindow : Window
         {
             try
             {
-                var combo = FindName("ReadPartitionComboBox") as System.Windows.Controls.ComboBox;
+                var combo = FindName("ReadPartitionComboBox") as Avalonia.Controls.ComboBox;
                 string? partition = combo?.SelectedItem as string;
                 if (string.IsNullOrWhiteSpace(partition)) partition = combo?.Text?.Trim();
                 if (string.IsNullOrWhiteSpace(partition) || partition.Contains("读取分区表") || partition.Contains("未读取到分区"))
                 {
-                    var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (log != null)
                     {
                         log.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：未选择有效分区\n");
@@ -18377,7 +17760,7 @@ public partial class MainWindow : Window
                     }
                     return;
                 }
-                var ofd = new Microsoft.Win32.OpenFileDialog
+                var ofd = new WpfCompat.OpenFileDialog
                 {
                     Title = "选择要写入的镜像文件",
                     Filter = "镜像文件 (*.img)|*.img|所有文件 (*.*)|*.*",
@@ -18386,7 +17769,7 @@ public partial class MainWindow : Window
                 bool? r = ofd.ShowDialog();
                 if (r != true || string.IsNullOrWhiteSpace(ofd.FileName) || !System.IO.File.Exists(ofd.FileName))
                 {
-                    var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (log != null)
                     {
                         log.AppendText($"[{DateTime.Now:HH:mm:ss}] 已取消或文件无效\n");
@@ -18397,7 +17780,7 @@ public partial class MainWindow : Window
                 string localPath = ofd.FileName;
                 string fileName = System.IO.Path.GetFileName(localPath);
                 string remotePath = $"/tmp/{fileName}";
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string serial = GetSelectedDeviceSerial();
                 string pushArgs = string.IsNullOrWhiteSpace(serial)
                     ? $"push \"{localPath}\" \"/tmp/\""
@@ -18406,7 +17789,7 @@ public partial class MainWindow : Window
                 string checkTmp = await GetCommandOutput(adbPath, string.IsNullOrWhiteSpace(serial) ? $"shell ls -l {remotePath}" : $"-s {serial} shell ls -l {remotePath}");
                 if (string.IsNullOrWhiteSpace(checkTmp) || (!checkTmp.Contains(fileName)))
                 {
-                    var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (log != null)
                     {
                         log.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：推送失败，adb输出：{pushResult}\n");
@@ -18438,7 +17821,7 @@ public partial class MainWindow : Window
                         ? $"shell su -c \"{ddCmd}\""
                         : $"-s {serial} shell su -c \"{ddCmd}\"";
                     string ddOutSu = await GetCommandOutput(adbPath, ddArgsSu);
-                    var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (log != null)
                     {
                         if (string.IsNullOrWhiteSpace(ddOutSu) || ddOutSu.Contains("su: inaccessible", StringComparison.OrdinalIgnoreCase) || ddOutSu.Contains("not found", StringComparison.OrdinalIgnoreCase))
@@ -18454,7 +17837,7 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (log != null)
                     {
                         log.AppendText($"[{DateTime.Now:HH:mm:ss}] 写入完成\n");
@@ -18464,7 +17847,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                 if (log != null)
                 {
                     log.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：{ex.Message}\n");
@@ -18477,7 +17860,7 @@ public partial class MainWindow : Window
         {
             try
             {
-                var ofd = new Microsoft.Win32.OpenFileDialog
+                var ofd = new WpfCompat.OpenFileDialog
                 {
                     Title = "选择要推送的卡刷包",
                     Filter = "卡刷包 (*.zip)|*.zip|所有文件 (*.*)|*.*",
@@ -18486,7 +17869,7 @@ public partial class MainWindow : Window
                 bool? r = ofd.ShowDialog();
                 if (r != true || string.IsNullOrWhiteSpace(ofd.FileName) || !System.IO.File.Exists(ofd.FileName))
                 {
-                    var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (log != null)
                     {
                         log.AppendText($"[{DateTime.Now:HH:mm:ss}] 已取消或文件无效\n");
@@ -18495,12 +17878,12 @@ public partial class MainWindow : Window
                     return;
                 }
                 string localZip = ofd.FileName;
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string devicesOut = await GetCommandOutput(adbPath, "devices");
                 bool hasRecovery = !string.IsNullOrWhiteSpace(devicesOut) && devicesOut.IndexOf("recovery", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (!hasRecovery)
                 {
-                    var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                    var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                     if (log != null)
                     {
                         log.AppendText($"[{DateTime.Now:HH:mm:ss}] 未检测到 recovery 设备\n");
@@ -18516,7 +17899,7 @@ public partial class MainWindow : Window
                 string fileName = System.IO.Path.GetFileName(localZip);
                 string lsOut = await GetCommandOutput(adbPath, string.IsNullOrWhiteSpace(serial) ? $"shell ls -l \"/sdcard/{fileName}\"" : $"-s {serial} shell ls -l \"/sdcard/{fileName}\"");
                 bool ok = !string.IsNullOrWhiteSpace(lsOut) && lsOut.IndexOf(fileName, StringComparison.OrdinalIgnoreCase) >= 0;
-                var logFinal = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                var logFinal = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                 if (logFinal != null)
                 {
                     if (ok)
@@ -18532,7 +17915,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                var log = FindName("SuperPackLogRichTextBox") as System.Windows.Controls.RichTextBox;
+                var log = FindName("SuperPackLogRichTextBox") as WpfCompat.RichTextBox;
                 if (log != null)
                 {
                     log.AppendText($"[{DateTime.Now:HH:mm:ss}] 错误：{ex.Message}\n");
@@ -18549,7 +17932,7 @@ public partial class MainWindow : Window
                 partition.IsSelected =
                     !IsFastbootVisualizationPartitionProtected(partition.PartitionName, adbMode);
             }
-            PartitionTableDataGrid.Items.Refresh();
+            PartitionTableDataGrid.RefreshItems();
         }
 
         private void PartitionSelectAllCheckBox_Unchecked(object sender, RoutedEventArgs e)
@@ -18558,7 +17941,7 @@ public partial class MainWindow : Window
             {
                 partition.IsSelected = false;
             }
-            PartitionTableDataGrid.Items.Refresh();
+            PartitionTableDataGrid.RefreshItems();
         }
 
         private bool IsFastbootVisualizationAdbMode()
@@ -18611,7 +17994,7 @@ public partial class MainWindow : Window
                 }
             }
 
-            PartitionTableDataGrid?.Items.Refresh();
+            PartitionTableDataGrid?.RefreshItems();
             UpdateSelectAllState();
         }
 
@@ -18622,7 +18005,7 @@ public partial class MainWindow : Window
 
         private void PartitionSelectionCheckBox_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.CheckBox checkBox &&
+            if (sender is Avalonia.Controls.CheckBox checkBox &&
                 checkBox.DataContext is PartitionInfo partition &&
                 partition.IsSelected &&
                 IsFastbootVisualizationPartitionProtected(
@@ -18636,7 +18019,7 @@ public partial class MainWindow : Window
 
         private void SelectFlashBatButton_Click(object sender, RoutedEventArgs e)
         {
-            Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog();
+            WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog();
             openFileDialog.Title = "选择刷写文件";
             openFileDialog.Filter = "刷写文件 (*.bat;rawprogram*.xml)|*.bat;rawprogram*.xml|小米线刷脚本 (*.bat)|*.bat|RawProgram XML (rawprogram*.xml)|rawprogram*.xml";
             openFileDialog.FilterIndex = 1;
@@ -18694,7 +18077,7 @@ public partial class MainWindow : Window
         private void FlashBatTextBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
             const string placeholderText = "flash_all*.bat 或 rawprogram*.xml";
-            if (sender is System.Windows.Controls.TextBox textBox &&
+            if (sender is Avalonia.Controls.TextBox textBox &&
                 string.Equals(textBox.Text, placeholderText, StringComparison.Ordinal))
             {
                 textBox.Clear();
@@ -18794,8 +18177,8 @@ public partial class MainWindow : Window
                 {
                     allPartitions.Add(partition);
                 }
-                PartitionTableDataGrid.ItemsSource = allPartitions;
-                PartitionTableDataGrid.Items.Refresh();
+                PartitionTableDataGrid.ItemsSource = CollectionViewSource.GetDefaultView(allPartitions);
+                PartitionTableDataGrid.RefreshItems();
                 ApplyFastbootVisualizationPartitionProtectionState(IsFastbootVisualizationAdbMode());
                 UpdateSelectAllState();
 
@@ -18874,7 +18257,7 @@ public partial class MainWindow : Window
             {
                 DeactivateXiaomiScriptMode();
                 allPartitions.Clear();
-                PartitionTableDataGrid?.Items.Refresh();
+                PartitionTableDataGrid?.RefreshItems();
                 LogToFastboot($"RawProgram解析失败：{ex.Message}", "Red");
                 return false;
             }
@@ -18910,7 +18293,7 @@ public partial class MainWindow : Window
                 partition.IsSelected = selectCrcPartitions;
             }
 
-            PartitionTableDataGrid?.Items.Refresh();
+            PartitionTableDataGrid?.RefreshItems();
             UpdateSelectAllState();
         }
 
@@ -18936,7 +18319,7 @@ public partial class MainWindow : Window
         }
 
         private static void SetFlashOptionState(
-            System.Windows.Controls.CheckBox? option,
+            Avalonia.Controls.CheckBox? option,
             bool isEnabled,
             bool disabledCheckedState)
         {
@@ -19192,7 +18575,7 @@ public partial class MainWindow : Window
                 }
                 
                 // 刷新数据网格显示
-                PartitionTableDataGrid.Items.Refresh();
+                PartitionTableDataGrid.RefreshItems();
                 
                 // 自动勾选所有分区
                 foreach (var partition in allPartitions)
@@ -19209,7 +18592,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"解析小米线刷脚本时出错：{ex.Message}", "解析错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"解析小米线刷脚本时出错：{ex.Message}", "解析错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
         }
@@ -19255,7 +18638,7 @@ public partial class MainWindow : Window
 
         private async Task<bool> ExecuteXiaomiFlashScript(
             string scriptFilePath,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             IReadOnlyCollection<PartitionInfo> availablePartitions,
             XiaomiFlashMode flashMode,
             CancellationToken cancellationToken)
@@ -19309,16 +18692,16 @@ public partial class MainWindow : Window
         private async Task<bool> ParseAndExecuteFastbootCommands(
             string[] lines,
             string scriptPath,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             IReadOnlyCollection<PartitionInfo> availablePartitions,
             XiaomiFlashMode flashMode,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            string fastbootPath = GetToolPath("fastboot.exe");
+            string fastbootPath = GetToolPath("fastboot");
             if (string.IsNullOrEmpty(fastbootPath))
             {
-                LogToFastboot("缺少 fastboot.exe，无法执行刷写", "Red");
+                LogToFastboot("缺少 fastboot，无法执行刷写", "Red");
                 return false;
             }
             
@@ -19611,7 +18994,7 @@ public partial class MainWindow : Window
 
         private async Task<bool> ExecutePostFlashCommands(
             string fastbootPath,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             bool allowBootloaderLock = true,
             bool allowScriptOnlyActions = true,
             bool forceSwitchSlotA = false,
@@ -19728,7 +19111,7 @@ public partial class MainWindow : Window
         private async Task<bool> ExecuteSingleFastbootCommand(
             string fastbootPath,
             string arguments,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             bool showSuccessfulNativeOutput = false,
             CancellationToken cancellationToken = default)
         {
@@ -19836,7 +19219,7 @@ public partial class MainWindow : Window
             string commandLine,
             string scriptPath,
             string fastbootPath,
-            System.Windows.Controls.RichTextBox logTextBox,
+            WpfCompat.RichTextBox logTextBox,
             string partitionName,
             string? sourceFileName,
             CancellationToken cancellationToken)
@@ -19857,7 +19240,7 @@ public partial class MainWindow : Window
 
         private void LogToFastboot(string message, string color = "Black")
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 string normalizedMessage = Regex.Replace(message ?? string.Empty, @"^\[(Done|Flash|Prepare|Warning|Error)\]\s*", string.Empty, RegexOptions.IgnoreCase);
                 var paragraph = CreateFastbootLogParagraph();
@@ -19874,7 +19257,7 @@ public partial class MainWindow : Window
         private void LogToFastbootStyled(
             params (string Text, string Color, bool Emphasized)[] segments)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateFastbootLogParagraph();
                 AppendFastbootTimestamp(paragraph);
@@ -19883,7 +19266,7 @@ public partial class MainWindow : Window
                     paragraph.Inlines.Add(new Run(text)
                     {
                         Foreground = GetFastbootMessageBrush(color),
-                        FontWeight = emphasized ? FontWeights.SemiBold : FontWeights.Normal
+                        FontWeight = emphasized ? FontWeight.SemiBold : FontWeight.Normal
                     });
                 }
 
@@ -19898,10 +19281,10 @@ public partial class MainWindow : Window
             string slot,
             string mode)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
-                var labelBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
-                var valueBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
+                var labelBrush = new SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184));
+                var valueBrush = new SolidColorBrush(Avalonia.Media.Color.FromRgb(100, 116, 139));
 
                 void AddDeviceInfoLine(string label, string value)
                 {
@@ -19910,7 +19293,7 @@ public partial class MainWindow : Window
                     line.Inlines.Add(new Run(label)
                     {
                         Foreground = labelBrush,
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     });
                     line.Inlines.Add(new Run(string.IsNullOrWhiteSpace(value) ? "--" : value)
                     {
@@ -19929,7 +19312,7 @@ public partial class MainWindow : Window
 
         private void LogFastbootNativeError(string nativeOutput, int exitCode)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 string[] errorLines = (nativeOutput ?? string.Empty)
                     .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
@@ -19955,12 +19338,12 @@ public partial class MainWindow : Window
                     AppendFastbootTimestamp(paragraph);
                     paragraph.Inlines.Add(new Run("[Fastboot] ")
                     {
-                        Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38)),
-                        FontWeight = FontWeights.SemiBold
+                        Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 38, 38)),
+                        FontWeight = FontWeight.SemiBold
                     });
                     paragraph.Inlines.Add(new Run(errorLine)
                     {
-                        Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38))
+                        Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 38, 38))
                     });
                     FastbootLogTextBox.Document.Blocks.Add(paragraph);
                 }
@@ -19982,12 +19365,12 @@ public partial class MainWindow : Window
         {
             return color.ToLowerInvariant() switch
             {
-                "red" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38)),
-                "orange" or "yellow" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6)),
-                "green" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74)),
-                "blue" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235)),
-                "purple" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(124, 58, 237)),
-                _ => new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139))
+                "red" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 38, 38)),
+                "orange" or "yellow" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(217, 119, 6)),
+                "green" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(22, 163, 74)),
+                "blue" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(37, 99, 235)),
+                "purple" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(124, 58, 237)),
+                _ => new SolidColorBrush(Avalonia.Media.Color.FromRgb(100, 116, 139))
             };
         }
 
@@ -19995,7 +19378,7 @@ public partial class MainWindow : Window
         {
             paragraph.Inlines.Add(new Run($"[{DateTime.Now:HH:mm:ss} ] ")
             {
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184))
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184))
             });
         }
 
@@ -20056,13 +19439,13 @@ public partial class MainWindow : Window
             AppendFastbootTimestamp(paragraph);
             paragraph.Inlines.Add(new Run($"[{operation}] ")
             {
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(124, 58, 237)),
-                FontWeight = FontWeights.SemiBold
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(124, 58, 237)),
+                FontWeight = FontWeight.SemiBold
             });
-            paragraph.Inlines.Add(new Run(title) { Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85)) });
+            paragraph.Inlines.Add(new Run(title) { Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 65, 85)) });
             paragraph.Inlines.Add(new Run(" ...")
             {
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184))
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184))
             });
             FastbootLogTextBox.Document.Blocks.Add(paragraph);
             FastbootLogTextBox.ScrollToEnd();
@@ -20123,16 +19506,16 @@ public partial class MainWindow : Window
             AppendFastbootTimestamp(paragraph);
             paragraph.Inlines.Add(new Run($"[{operation}] ")
             {
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(124, 58, 237)),
-                FontWeight = FontWeights.SemiBold
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(124, 58, 237)),
+                FontWeight = FontWeight.SemiBold
             });
-            paragraph.Inlines.Add(new Run(title) { Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85)) });
+            paragraph.Inlines.Add(new Run(title) { Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 65, 85)) });
             paragraph.Inlines.Add(new Run(success ? " ...OK" : " ...Error")
             {
                 Foreground = new SolidColorBrush(success
-                    ? System.Windows.Media.Color.FromRgb(22, 163, 74)
-                    : System.Windows.Media.Color.FromRgb(220, 38, 38)),
-                FontWeight = FontWeights.Bold
+                    ? Avalonia.Media.Color.FromRgb(22, 163, 74)
+                    : Avalonia.Media.Color.FromRgb(220, 38, 38)),
+                FontWeight = FontWeight.Bold
             });
         }
 
@@ -20158,7 +19541,7 @@ public partial class MainWindow : Window
 
         private void LogFastbootWriteBegin(string? sourceFileName, string partitionName)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 string sourceDisplayName = GetFastbootWriteSourceDisplayName(sourceFileName, partitionName);
                 BeginFastbootPendingStep(_pendingFastbootFlashParagraphs, partitionName, BuildFastbootWriteStepTitle(sourceDisplayName, partitionName));
@@ -20167,7 +19550,7 @@ public partial class MainWindow : Window
 
         private void LogFastbootWriteEndOk(string partitionName, string? sourceFileName)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 string sourceDisplayName = GetFastbootWriteSourceDisplayName(sourceFileName, partitionName);
                 EndFastbootPendingStepOk(_pendingFastbootFlashParagraphs, partitionName, BuildFastbootWriteStepTitle(sourceDisplayName, partitionName));
@@ -20176,7 +19559,7 @@ public partial class MainWindow : Window
 
         private void LogFastbootWriteEndFail(string partitionName, string? sourceFileName)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 string sourceDisplayName = GetFastbootWriteSourceDisplayName(sourceFileName, partitionName);
                 EndFastbootPendingStepError(_pendingFastbootFlashParagraphs, partitionName, BuildFastbootWriteStepTitle(sourceDisplayName, partitionName));
@@ -20185,7 +19568,7 @@ public partial class MainWindow : Window
 
         private void LogFastbootEraseBegin(string partitionName)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 BeginFastbootPendingStep(_pendingFastbootReadParagraphs, partitionName, BuildFastbootEraseStepTitle(partitionName));
             });
@@ -20193,7 +19576,7 @@ public partial class MainWindow : Window
 
         private void LogFastbootEraseEndOk(string partitionName)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 EndFastbootPendingStepOk(_pendingFastbootReadParagraphs, partitionName, BuildFastbootEraseStepTitle(partitionName));
             });
@@ -20201,7 +19584,7 @@ public partial class MainWindow : Window
 
         private void LogFastbootEraseEndFail(string partitionName)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 EndFastbootPendingStepError(_pendingFastbootReadParagraphs, partitionName, BuildFastbootEraseStepTitle(partitionName));
             });
@@ -20210,7 +19593,7 @@ public partial class MainWindow : Window
         private void LogFastbootReadBegin(string partitionName)
         {
             if (string.IsNullOrWhiteSpace(partitionName)) partitionName = "--";
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 BeginFastbootPendingStep(_pendingFastbootReadParagraphs, partitionName, BuildFastbootReadStepTitle(partitionName));
             });
@@ -20219,7 +19602,7 @@ public partial class MainWindow : Window
         private void LogFastbootReadEndOk(string partitionName)
         {
             if (string.IsNullOrWhiteSpace(partitionName)) partitionName = "--";
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 EndFastbootPendingStepOk(_pendingFastbootReadParagraphs, partitionName, BuildFastbootReadStepTitle(partitionName));
             });
@@ -20228,7 +19611,7 @@ public partial class MainWindow : Window
         private void LogFastbootReadEndFail(string partitionName)
         {
             if (string.IsNullOrWhiteSpace(partitionName)) partitionName = "--";
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 EndFastbootPendingStepError(_pendingFastbootReadParagraphs, partitionName, BuildFastbootReadStepTitle(partitionName));
             });
@@ -20236,7 +19619,7 @@ public partial class MainWindow : Window
 
         private void DeviceDetectionToggle_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is not System.Windows.Controls.Primitives.ToggleButton toggleButton)
+            if (sender is not Avalonia.Controls.Primitives.ToggleButton toggleButton)
             {
                 return;
             }
@@ -20253,7 +19636,7 @@ public partial class MainWindow : Window
 
         private void ToolSelfCheckToggle_Click(object sender, RoutedEventArgs e)
         {
-            var toggleButton = sender as System.Windows.Controls.Primitives.ToggleButton;
+            var toggleButton = sender as Avalonia.Controls.Primitives.ToggleButton;
             if (toggleButton != null && toggleButton.IsChecked == true)
             {
                 try
@@ -20272,12 +19655,12 @@ public partial class MainWindow : Window
                     }
                     else
                     {
-                        System.Windows.MessageBox.Show($"找不到文件: {checkFilePath}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                        WpfCompat.MessageBox.Show($"找不到文件: {checkFilePath}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                     }
                 }
                 catch (Exception ex)
                 {
-                    System.Windows.MessageBox.Show($"打开文件时出错: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show($"打开文件时出错: {ex.Message}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                 }
             }
         }
@@ -20304,7 +19687,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                 AddLogMessage("错误", $"打开哔哩哔哩链接失败: {ex.Message}");
             }
         }
@@ -20325,7 +19708,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                 AddLogMessage("错误", $"打开酷安链接失败: {ex.Message}");
             }
         }
@@ -20346,7 +19729,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                 AddLogMessage("错误", $"打开GitHub链接失败: {ex.Message}");
             }
         }
@@ -20378,14 +19761,14 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开无线调试窗口时出错: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"打开无线调试窗口时出错: {ex.Message}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                 AddLogMessage("错误", $"打开无线调试窗口失败: {ex.Message}");
             }
         }
 
         private async void RebootCommandComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var comboBox = sender as System.Windows.Controls.ComboBox;
+            var comboBox = sender as Avalonia.Controls.ComboBox;
             if (comboBox == null) return;
 
             var selectedItem = comboBox.SelectedItem as ComboBoxItem;
@@ -20431,7 +19814,7 @@ public partial class MainWindow : Window
             }
         }
 
-        private void LinkGuideTextBlock_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void LinkGuideTextBlock_MouseLeftButtonUp(object sender, PointerReleasedEventArgs e)
         {
             try
             {
@@ -20447,7 +19830,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"打开链接时出错: {ex.Message}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                 AddLogMessage("错误", $"打开链接指南失败: {ex.Message}");
             }
         }
@@ -20467,49 +19850,49 @@ public partial class MainWindow : Window
     {
         private void InitializeAutorootPaths()
         {
-            // 设置magiskboot.exe路径
-            string appDir = AppDomain.CurrentDomain.BaseDirectory;
-            magiskbootPath = IOPath.Combine(appDir, "magiskboot.exe");
+            // 设置magiskboot路径
+            string appDir = AppPaths.Data;
+            magiskbootPath = MacTools.Find("magiskboot");
 
             // 创建临时目录
             tempDir = IOPath.Combine(IOPath.GetTempPath(), "AutoRoot_" + Guid.NewGuid().ToString("N")[..8]);
             Directory.CreateDirectory(tempDir);
 
-            // 检查magiskboot.exe是否存在
+            // 检查magiskboot是否存在
             if (!IOFile.Exists(magiskbootPath))
             {
-                AppendAutorootLog($"未找到magiskboot.exe文件: {magiskbootPath}");
+                AppendAutorootLog($"未找到magiskboot文件: {magiskbootPath}");
             }
         }
 
-        private System.Windows.Documents.Paragraph? _autorootFastbootWaitParagraph;
-        private System.Windows.Documents.Run? _autorootFastbootWaitRun;
+        private WpfCompat.Paragraph? _autorootFastbootWaitParagraph;
+        private Avalonia.Controls.Documents.Run? _autorootFastbootWaitRun;
 
         private void BeginAutorootFastbootWaitCountdown(int seconds)
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => BeginAutorootFastbootWaitCountdown(seconds));
+                UiDispatcher.Current.Invoke(() => BeginAutorootFastbootWaitCountdown(seconds));
                 return;
             }
 
-            var richTextBox = this.FindName("txtLog") as System.Windows.Controls.RichTextBox;
+            var richTextBox = this.FindName("txtLog") as WpfCompat.RichTextBox;
             if (richTextBox == null) return;
-            _autorootFastbootWaitParagraph = new System.Windows.Documents.Paragraph
+            _autorootFastbootWaitParagraph = new WpfCompat.Paragraph
             {
-                Margin = new System.Windows.Thickness(0, 1, 0, 1),
+                Margin = new Avalonia.Thickness(0, 1, 0, 1),
                 LineHeight = 19
             };
-            _autorootFastbootWaitParagraph.Inlines.Add(new System.Windows.Documents.Run($"{DateTime.Now:HH:mm:ss}")
+            _autorootFastbootWaitParagraph.Inlines.Add(new Avalonia.Controls.Documents.Run($"{DateTime.Now:HH:mm:ss}")
             {
-                Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184)),
-                FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184)),
+                FontFamily = new Avalonia.Media.FontFamily("Consolas"),
                 FontSize = 11
             });
-            _autorootFastbootWaitParagraph.Inlines.Add(new System.Windows.Documents.Run("    "));
-            _autorootFastbootWaitRun = new System.Windows.Documents.Run
+            _autorootFastbootWaitParagraph.Inlines.Add(new Avalonia.Controls.Documents.Run("    "));
+            _autorootFastbootWaitRun = new Avalonia.Controls.Documents.Run
             {
-                Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(30, 41, 59))
+                Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(30, 41, 59))
             };
             _autorootFastbootWaitParagraph.Inlines.Add(_autorootFastbootWaitRun);
             richTextBox.Document.Blocks.Add(_autorootFastbootWaitParagraph);
@@ -20518,22 +19901,22 @@ public partial class MainWindow : Window
 
         private void UpdateAutorootFastbootWaitCountdown(int seconds)
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => UpdateAutorootFastbootWaitCountdown(seconds));
+                UiDispatcher.Current.Invoke(() => UpdateAutorootFastbootWaitCountdown(seconds));
                 return;
             }
 
             if (_autorootFastbootWaitRun == null) return;
             _autorootFastbootWaitRun.Text = $"等待Fastboot设备...{seconds}s （如果卡在这里请检查数据线或驱动）";
-            (this.FindName("txtLog") as System.Windows.Controls.RichTextBox)?.ScrollToEnd();
+            (this.FindName("txtLog") as WpfCompat.RichTextBox)?.ScrollToEnd();
         }
 
         private void EndAutorootFastbootWaitCountdown()
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(EndAutorootFastbootWaitCountdown);
+                UiDispatcher.Current.Invoke(EndAutorootFastbootWaitCountdown);
                 return;
             }
 
@@ -20543,9 +19926,9 @@ public partial class MainWindow : Window
 
         private void AppendAutorootLog(string message, string color = "Black")
         {
-            if (Dispatcher.CheckAccess())
+            if (UiDispatcher.Current.CheckAccess())
             {
-                var richTextBox = this.FindName("txtLog") as System.Windows.Controls.RichTextBox;
+                var richTextBox = this.FindName("txtLog") as WpfCompat.RichTextBox;
                 if (richTextBox != null)
                 {
                     string normalized = color?.Trim().ToLowerInvariant() ?? "black";
@@ -20555,57 +19938,57 @@ public partial class MainWindow : Window
                                           message.Contains("仅支持", StringComparison.OrdinalIgnoreCase) ||
                                           message.Contains("无可用", StringComparison.OrdinalIgnoreCase) ||
                                           message.Contains("请手动", StringComparison.OrdinalIgnoreCase);
-                    System.Windows.Media.Brush messageBrush = normalized == "red"
-                        ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(185, 28, 28))
+                    Avalonia.Media.IBrush messageBrush = normalized == "red"
+                        ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(185, 28, 28))
                         : normalized == "yellow" && warningMessage
-                            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(180, 83, 9))
-                            : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(30, 41, 59));
+                            ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(180, 83, 9))
+                            : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(30, 41, 59));
 
-                    var paragraph = new System.Windows.Documents.Paragraph
+                    var paragraph = new WpfCompat.Paragraph
                     {
-                        Margin = new System.Windows.Thickness(0, 1, 0, 1),
+                        Margin = new Avalonia.Thickness(0, 1, 0, 1),
                         LineHeight = 19
                     };
-                    paragraph.Inlines.Add(new System.Windows.Documents.Run($"{DateTime.Now:HH:mm:ss}")
+                    paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run($"{DateTime.Now:HH:mm:ss}")
                     {
-                        Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184)),
-                        FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                        Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184)),
+                        FontFamily = new Avalonia.Media.FontFamily("Consolas"),
                         FontSize = 11
                     });
-                    paragraph.Inlines.Add(new System.Windows.Documents.Run("    "));
+                    paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run("    "));
 
                     int separator = message.IndexOf(':');
                     if (separator < 0) separator = message.IndexOf('：');
                     if (message.EndsWith("...OK", StringComparison.Ordinal))
                     {
-                        paragraph.Inlines.Add(new System.Windows.Documents.Run(message[..^2])
+                        paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run(message[..^2])
                         {
-                            Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(30, 41, 59))
+                            Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(30, 41, 59))
                         });
-                        paragraph.Inlines.Add(new System.Windows.Documents.Run("OK")
+                        paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run("OK")
                         {
-                            Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(35, 155, 109)),
-                            FontWeight = FontWeights.SemiBold
+                            Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(35, 155, 109)),
+                            FontWeight = FontWeight.SemiBold
                         });
                     }
                     else if (separator > 0 && separator < 24)
                     {
-                        paragraph.Inlines.Add(new System.Windows.Documents.Run(message[..(separator + 1)] + " ")
+                        paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run(message[..(separator + 1)] + " ")
                         {
                             Foreground = messageBrush,
-                            FontWeight = FontWeights.SemiBold
+                            FontWeight = FontWeight.SemiBold
                         });
-                        paragraph.Inlines.Add(new System.Windows.Documents.Run(message[(separator + 1)..].TrimStart())
+                        paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run(message[(separator + 1)..].TrimStart())
                         {
                             Foreground = messageBrush
                         });
                     }
                     else
                     {
-                        paragraph.Inlines.Add(new System.Windows.Documents.Run(message)
+                        paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run(message)
                         {
                             Foreground = messageBrush,
-                            FontWeight = normalized == "red" ? FontWeights.SemiBold : FontWeights.Normal
+                            FontWeight = normalized == "red" ? FontWeight.SemiBold : FontWeight.Normal
                         });
                     }
 
@@ -20615,11 +19998,11 @@ public partial class MainWindow : Window
             }
             else
             {
-                Dispatcher.Invoke(() => AppendAutorootLog(message, color));
+                UiDispatcher.Current.Invoke(() => AppendAutorootLog(message, color));
             }
         }
 
-        private void ConnectionGuideTextBlock_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void ConnectionGuideTextBlock_MouseLeftButtonUp(object sender, PointerReleasedEventArgs e)
         {
             try
             {
@@ -20633,83 +20016,46 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开连接指南时出错: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"打开连接指南时出错: {ex.Message}", "错误", WpfCompat.MessageBoxButton.OK, WpfCompat.MessageBoxImage.Error);
                 AddLogMessage("错误", $"打开连接指南失败: {ex.Message}");
             }
         }
 
-        private void Usb3PatchTextBlock_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void Usb3PatchTextBlock_MouseLeftButtonUp(object sender, PointerReleasedEventArgs e)
         {
-            string batchPath = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "exe",
-                "fix_usb3.bat");
-
-            if (!File.Exists(batchPath))
-            {
-                System.Windows.MessageBox.Show(
-                    $"未找到 USB3.0 补丁文件：\n{batchPath}",
-                    "文件缺失",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                AddLogMessage("错误", "未找到USB3.0补丁文件");
-                return;
-            }
-
-            try
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = $"/c \"\"{batchPath}\"\"",
-                    WorkingDirectory = Path.GetDirectoryName(batchPath) ?? AppDomain.CurrentDomain.BaseDirectory,
-                    UseShellExecute = true,
-                    Verb = "runas"
-                });
-
-                AddLogMessage("系统", "已启动USB3.0兼容性补丁");
-            }
-            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-            {
-                AddLogMessage("系统", "用户取消运行USB3.0兼容性补丁");
-            }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show(
-                    $"运行 USB3.0 补丁时出错：{ex.Message}",
-                    "运行失败",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-                AddLogMessage("错误", $"运行USB3.0补丁失败: {ex.Message}");
-            }
+            WpfCompat.MessageBox.Show(
+                "该补丁修改 Windows 的 USB 驱动设置，macOS 不需要。",
+                "USB3.0 补丁",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
         }
 
         private void AppendAutorootStage(string title, string detail = "")
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => AppendAutorootStage(title, detail));
+                UiDispatcher.Current.Invoke(() => AppendAutorootStage(title, detail));
                 return;
             }
 
-            var richTextBox = this.FindName("txtLog") as System.Windows.Controls.RichTextBox;
+            var richTextBox = this.FindName("txtLog") as WpfCompat.RichTextBox;
             if (richTextBox == null) return;
-            var paragraph = new System.Windows.Documents.Paragraph
+            var paragraph = new WpfCompat.Paragraph
             {
-                Margin = new System.Windows.Thickness(0, 7, 0, 4),
-                Padding = new System.Windows.Thickness(9, 5, 9, 5),
-                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(244, 246, 248))
+                Margin = new Avalonia.Thickness(0, 7, 0, 4),
+                Padding = new Avalonia.Thickness(9, 5, 9, 5),
+                Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(244, 246, 248))
             };
-            paragraph.Inlines.Add(new System.Windows.Documents.Run(title)
+            paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run(title)
             {
-                Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(71, 85, 105)),
-                FontWeight = FontWeights.SemiBold
+                Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(71, 85, 105)),
+                FontWeight = FontWeight.SemiBold
             });
             if (!string.IsNullOrWhiteSpace(detail))
             {
-                paragraph.Inlines.Add(new System.Windows.Documents.Run("    " + detail)
+                paragraph.Inlines.Add(new Avalonia.Controls.Documents.Run("    " + detail)
                 {
-                    Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139)),
+                    Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(100, 116, 139)),
                     FontSize = 11
                 });
             }
@@ -20786,7 +20132,7 @@ public partial class MainWindow : Window
                 
                 // 如果需要修补vbmeta标志
                 var repackEnvVars = new Dictionary<string, string>();
-                var chkPatchVbmeta = this.FindName("chkPatchVbmeta") as System.Windows.Controls.CheckBox;
+                var chkPatchVbmeta = this.FindName("chkPatchVbmeta") as Avalonia.Controls.CheckBox;
                 if (chkPatchVbmeta?.IsChecked == true)
                 {
                     repackEnvVars["PATCHVBMETAFLAG"] = "true";
@@ -20837,10 +20183,10 @@ public partial class MainWindow : Window
             {
                 // 获取处理器架构
                 string arch = "arm64-v8a"; // 默认arm64
-                var cbArchitecture = this.FindName("cbArchitecture") as System.Windows.Controls.ComboBox;
+                var cbArchitecture = this.FindName("cbArchitecture") as Avalonia.Controls.ComboBox;
                 if (cbArchitecture?.SelectedItem != null)
                 {
-                    string selectedArch = ((System.Windows.Controls.ComboBoxItem)cbArchitecture.SelectedItem).Content?.ToString() ?? "";
+                    string selectedArch = ((Avalonia.Controls.ComboBoxItem)cbArchitecture.SelectedItem).Content?.ToString() ?? "";
                     switch (selectedArch)
                     {
                         case "arm_64": arch = "arm64-v8a"; break;
@@ -20939,8 +20285,8 @@ public partial class MainWindow : Window
                 string configPath = IOPath.Combine(workDir, "config");
                 var configLines = new List<string>();
 
-                var chkKeepVerity = this.FindName("chkKeepVerity") as System.Windows.Controls.CheckBox;
-                var chkKeepForceEncrypt = this.FindName("chkKeepForceEncrypt") as System.Windows.Controls.CheckBox;
+                var chkKeepVerity = this.FindName("chkKeepVerity") as Avalonia.Controls.CheckBox;
+                var chkKeepForceEncrypt = this.FindName("chkKeepForceEncrypt") as Avalonia.Controls.CheckBox;
 
                 // 添加配置选项
                 configLines.Add($"KEEPVERITY={chkKeepVerity?.IsChecked == true}");
@@ -21191,7 +20537,7 @@ public partial class MainWindow : Window
                 // 重新初始化设备状态监控
                 InitializeDeviceStatusMonitoring();
                 
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (DeviceDetectionToggle != null)
                     {
@@ -21201,10 +20547,10 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     // 错误处理
-                    System.Windows.MessageBox.Show($"启动设备检测时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show($"启动设备检测时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 });
             }
         }
@@ -21235,7 +20581,7 @@ public partial class MainWindow : Window
                 }
                 
                 // 清空设备状态显示
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     if (DeviceDetectionToggle != null)
                     {
@@ -21249,7 +20595,7 @@ public partial class MainWindow : Window
                     if (DeviceStatusText != null)
                     {
                         SetLocalizedText(DeviceStatusText, "未检测到设备");
-                        DeviceStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 53, 69)); // 红色 #DC3545
+                        DeviceStatusText.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 53, 69)); // 红色 #DC3545
                     }
                     
                     // 清空设备选择下拉框
@@ -21299,7 +20645,7 @@ public partial class MainWindow : Window
                     if (SelinuxStatusText != null)
                     {
                         SetLocalizedText(SelinuxStatusText, "--");
-                        SelinuxStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(33, 150, 243));
+                        SelinuxStatusText.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(33, 150, 243));
                     }
 
                     if (CpuManufacturerText != null) CpuManufacturerText.Text = "--";
@@ -21346,10 +20692,10 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     // 错误处理
-                    System.Windows.MessageBox.Show($"停止设备检测时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show($"停止设备检测时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 });
             }
         }
@@ -21363,7 +20709,7 @@ public partial class MainWindow : Window
             try
             {
                 // 先检测设备连接
-                string fastbootPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", "fastboot.exe");
+                string fastbootPath = MacTools.Find("fastboot");
                 string deviceCheckResult = await ExecuteFastbootCommand(
                     fastbootPath, "devices", parseStatusOutput: false);
                 var deviceMatch = Regex.Match(
@@ -21432,7 +20778,7 @@ public partial class MainWindow : Window
             try
             {
                 // 先检测设备连接
-                string fastbootPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", "fastboot.exe");
+                string fastbootPath = MacTools.Find("fastboot");
                 string deviceCheckResult = await ExecuteFastbootCommand(
                     fastbootPath, "devices", parseStatusOutput: false);
                 var deviceMatch = Regex.Match(
@@ -21486,9 +20832,9 @@ public partial class MainWindow : Window
 
         private void SelectSuperScatterButton_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new System.Windows.Forms.FolderBrowserDialog();
+            var dialog = new WpfCompat.FolderBrowserDialog();
             dialog.Description = "请选择散包(Images)所在目录";
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (dialog.ShowDialog() == WpfCompat.DialogResult.OK)
             {
                 if (SuperScatterPathTextBox != null)
                 {
@@ -21503,7 +20849,7 @@ public partial class MainWindow : Window
             string dir = SuperScatterPathTextBox?.Text?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
             {
-                System.Windows.MessageBox.Show("请先选择有效的散包路径！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("请先选择有效的散包路径！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -21512,8 +20858,8 @@ public partial class MainWindow : Window
             
             try
             {
-                string binDir = AppDomain.CurrentDomain.BaseDirectory;
-                var maker = new SuperMaker(binDir, (msg) => Dispatcher.Invoke(() => AppendSuperLog(msg)));
+                string binDir = AppPaths.Data;
+                var maker = new SuperMaker(binDir, (msg) => UiDispatcher.Current.Invoke(() => AppendSuperLog(msg)));
                 
                 string outputDir = System.IO.Path.Combine(dir, "IMAGES");
                 if (!Directory.Exists(outputDir))
@@ -21631,14 +20977,14 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    System.Windows.MessageBox.Show("打包失败，请查看日志。", "失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("打包失败，请查看日志。", "失败", MessageBoxButton.OK, MessageBoxImage.Error);
                     AppendSuperLog("打包失败！");
                 }
             }
             catch (Exception ex)
             {
                 AppendSuperLog($"[异常] {ex.Message}");
-                System.Windows.MessageBox.Show($"发生异常: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"发生异常: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -21654,7 +21000,7 @@ public partial class MainWindow : Window
         {
             if (SuperPackLogRichTextBox == null) return;
             
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var para = SuperPackLogRichTextBox.Document.Blocks.FirstBlock as Paragraph;
                 if (para == null)
@@ -21664,7 +21010,7 @@ public partial class MainWindow : Window
                 }
                 
                 string text = msg;
-                System.Windows.Media.Brush? foreground = null;
+                Avalonia.Media.IBrush? foreground = null;
 
                 if (text.StartsWith("COLOR:"))
                 {
@@ -21675,7 +21021,7 @@ public partial class MainWindow : Window
                         text = text.Substring(pipeIndex + 1);
                         try
                         {
-                            foreground = (System.Windows.Media.Brush?)new BrushConverter().ConvertFromString(colorName);
+                            foreground = new SolidColorBrush(Avalonia.Media.Color.Parse(colorName));
                         }
                         catch { }
                     }
@@ -21684,7 +21030,7 @@ public partial class MainWindow : Window
                 bool isAppend = text.Trim() == "OK";
                 if (isAppend)
                 {
-                    if (para.Inlines.LastInline is Run lastRun && lastRun.Text.EndsWith("\n"))
+                    if (para.Inlines.LastOrDefault() is Run lastRun && lastRun.Text.EndsWith("\n"))
                     {
                         lastRun.Text = lastRun.Text.TrimEnd('\n');
                     }
@@ -21705,7 +21051,7 @@ public partial class MainWindow : Window
                 if (foreground != null)
                 {
                     run.Foreground = foreground;
-                    run.FontWeight = FontWeights.Bold;
+                    run.FontWeight = FontWeight.Bold;
                 }
                 para.Inlines.Add(run);
                 SuperPackLogRichTextBox.ScrollToEnd();

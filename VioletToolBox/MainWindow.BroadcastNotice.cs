@@ -4,13 +4,8 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Threading;
-using WpfCursors = System.Windows.Input.Cursors;
-using WpfSize = System.Windows.Size;
+using WpfCursors = WpfCompat.Cursors;
+using WpfSize = Avalonia.Size;
 
 namespace WpfApp1
 {
@@ -63,7 +58,7 @@ namespace WpfApp1
                 _broadcastNotices.Clear();
                 _broadcastNotices.AddRange(notices);
                 _activeBroadcastNoticeIndex = 0;
-                BroadcastNoticeHost.Visibility = Visibility.Visible;
+                BroadcastNoticeHost.IsVisible = true;
 
                 _broadcastNoticeRotationTimer ??= new DispatcherTimer();
                 _broadcastNoticeRotationTimer.Tick -= BroadcastNoticeRotationTimer_Tick;
@@ -158,12 +153,14 @@ namespace WpfApp1
             string localizedNotice = LocalizeUiText(_activeBroadcastNotice.Text);
             SetLocalizedText(BroadcastNoticeTextBlock, _activeBroadcastNotice.Text);
             BroadcastNoticeHost.Cursor = _activeBroadcastNotice.Url == null ? WpfCursors.Arrow : WpfCursors.Hand;
-            BroadcastNoticeHost.ToolTip = _activeBroadcastNotice.Url == null
+            ToolTip.SetTip(BroadcastNoticeHost, _activeBroadcastNotice.Url == null
                 ? localizedNotice
-                : $"{localizedNotice}\n{LocalizeUiText("点击打开链接")}";
+                : $"{localizedNotice}\n{LocalizeUiText("点击打开链接")}");
 
             RestartBroadcastNoticeAnimation();
         }
+
+        private readonly Tween _noticeTween = new();
 
         private void RestartBroadcastNoticeAnimation()
         {
@@ -172,19 +169,19 @@ namespace WpfApp1
                 return;
             }
 
-            Dispatcher.BeginInvoke(new Action(() =>
+            UiDispatcher.Current.BeginInvoke(new Action(() =>
             {
-                if (_activeBroadcastNotice == null || BroadcastNoticeHost.ActualWidth <= 0)
+                if (_activeBroadcastNotice == null || BroadcastNoticeHost.Bounds.Width <= 0)
                 {
                     return;
                 }
 
                 var translateTransform = (TranslateTransform)BroadcastNoticeTextBlock.RenderTransform;
-                translateTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                _noticeTween.Stop();
 
                 BroadcastNoticeTextBlock.Measure(new WpfSize(double.PositiveInfinity, double.PositiveInfinity));
                 double textWidth = BroadcastNoticeTextBlock.DesiredSize.Width;
-                double viewportWidth = Math.Max(0, BroadcastNoticeHost.ActualWidth -
+                double viewportWidth = Math.Max(0, BroadcastNoticeHost.Bounds.Width -
                     BroadcastNoticeHost.Padding.Left - BroadcastNoticeHost.Padding.Right);
                 double rightAlignedPosition = Math.Max(0, viewportWidth - textWidth);
 
@@ -193,19 +190,8 @@ namespace WpfApp1
                 {
                     displaySeconds = Math.Clamp((textWidth + viewportWidth) / 90d, 5d, 12d);
                     translateTransform.X = -textWidth;
-                    var animation = new DoubleAnimation
-                    {
-                        From = -textWidth,
-                        To = viewportWidth,
-                        Duration = TimeSpan.FromSeconds(displaySeconds),
-                        BeginTime = TimeSpan.Zero,
-                        RepeatBehavior = _broadcastNotices.Count == 1
-                            ? RepeatBehavior.Forever
-                            : new RepeatBehavior(1),
-                        FillBehavior = FillBehavior.HoldEnd
-                    };
-                    Timeline.SetDesiredFrameRate(animation, 60);
-                    translateTransform.BeginAnimation(TranslateTransform.XProperty, animation);
+                    _noticeTween.Start(-textWidth, viewportWidth, TimeSpan.FromSeconds(displaySeconds),
+                        x => translateTransform.X = x, repeat: _broadcastNotices.Count == 1);
                 }
                 else
                 {
@@ -236,7 +222,7 @@ namespace WpfApp1
             RestartBroadcastNoticeAnimation();
         }
 
-        private void BroadcastNoticeHost_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void BroadcastNoticeHost_MouseLeftButtonUp(object sender, PointerReleasedEventArgs e)
         {
             if (string.IsNullOrWhiteSpace(_activeBroadcastNotice?.Url))
             {

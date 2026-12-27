@@ -1,0 +1,89 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:WpfCompat"
+    xmlns:local="using:WpfApp1"
+    xmlns:test1="using:test1"
+    x:Class="test1.HorizontalBattery"
+    MinWidth="160"
+    MinHeight="60">
+  <Grid>
+    <Rectangle
+        x:Name="BatteryOutline"
+        HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
+        Stroke="#FFB876DD"
+        StrokeThickness="3"
+        RadiusX="10"
+        RadiusY="10"
+        Fill="Transparent">
+      <Rectangle.Effect>
+        <DropShadowDirectionEffect
+            Color="#FFB876DD"
+            BlurRadius="8"
+            ShadowDepth="3"
+            Direction="270"
+            Opacity="0.5" />
+      </Rectangle.Effect>
+    </Rectangle>
+    <Rectangle
+        Width="10"
+        Height="20"
+        Fill="BlueViolet"
+        HorizontalAlignment="Right"
+        VerticalAlignment="Center"
+        Margin="0,0,-12,0" />
+    <Rectangle
+        x:Name="ChargeLevelFill"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Stretch"
+        Margin="4"
+        RadiusX="6"
+        RadiusY="6"
+        Fill="#B266FF"
+        Width="0" />
+    <Rectangle
+        x:Name="GlossOverlay"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Stretch"
+        Margin="4"
+        RadiusX="6"
+        RadiusY="6"
+        IsHitTestVisible="False"
+        Opacity="0.25"
+        Width="{Binding ElementName=ChargeLevelFill, Path=Width}">
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#80FFFFFF" Offset="0.0" />
+          <GradientStop Color="#40FFFFFF" Offset="0.2" />
+          <GradientStop Color="#10FFFFFF" Offset="0.5" />
+          <GradientStop Color="#00FFFFFF" Offset="1.0" />
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <Rectangle
+        x:Name="ChargingOverlay"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Stretch"
+        Margin="4"
+        RadiusX="6"
+        RadiusY="6"
+        IsHitTestVisible="False"
+        Opacity="0.28"
+        Width="{Binding ElementName=ChargeLevelFill, Path=Width}">
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Color="#00D9B3FF" Offset="0.0" />
+          <GradientStop Color="#55D9B3FF" Offset="0.15" />
+          <GradientStop Color="#00D9B3FF" Offset="0.30" />
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <TextBlock
+        x:Name="PercentageText"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        FontWeight="Bold"
+        Foreground="Black" />
+  </Grid>
+</UserControl>

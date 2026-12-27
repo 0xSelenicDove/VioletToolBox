@@ -1,0 +1,195 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:WpfCompat"
+    xmlns:local="using:WpfApp1"
+    xmlns:test1="using:test1"
+    x:Class="WpfApp1.SuperRepair.RepairSuperWindow"
+    Title="修复 Super 真死"
+    Width="560"
+    SizeToContent="Height"
+    ResizeMode="NoResize"
+    WindowStartupLocation="CenterOwner"
+    Background="#FFF7F8FC"
+    ShowInTaskbar="False"
+    UseLayoutRounding="True"
+    Loaded="Window_Loaded"
+    Closing="Window_Closing">
+  <Window.Resources>
+    <ControlTheme x:Key="RepairSuperCardGroupBoxStyle" TargetType="c:GroupBox">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#FFE2E6ED" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="12" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Template">
+        <ControlTemplate TargetType="c:GroupBox">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Border Padding="12,10,12,8" BorderBrush="#FFF0F2F6" BorderThickness="0,0,0,1">
+                <ContentPresenter TextElement.Foreground="#FF263142" TextElement.FontWeight="SemiBold" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" />
+              </Border>
+              <ContentPresenter
+                  Grid.Row="1"
+                  Margin="{TemplateBinding Padding}"
+                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                  Content="{TemplateBinding Content}"
+                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+    <ControlTheme x:Key="RepairSuperComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource BaseComboBox}">
+      <Setter Property="Height" Value="34" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#FFD8DEE8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#FF334155" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="MaxDropDownHeight" Value="280" />
+      <Setter Property="ItemContainerTheme">
+        <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource BaseComboBoxItem}">
+          <Setter Property="MinHeight" Value="30" />
+          <Setter Property="Padding" Value="10,6" />
+          <Setter Property="Foreground" Value="#FF334155" />
+        </ControlTheme>
+      </Setter>
+    </ControlTheme>
+    <ControlTheme x:Key="RepairSuperPrimaryButtonStyle" TargetType="Button">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="Background" Value="#FF8B5CF6" />
+      <Setter Property="BorderBrush" Value="#FF8B5CF6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate TargetType="Button">
+          <Border
+              x:Name="ButtonBorder"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="6">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#ButtonBorder">
+        <Setter Property="Opacity" Value="0.88" />
+      </Style>
+      <Style Selector="^:pressed /template/ Border#ButtonBorder">
+        <Setter Property="Opacity" Value="0.72" />
+      </Style>
+      <Style Selector="^:disabled /template/ Border#ButtonBorder">
+        <Setter Property="Opacity" Value="0.42" />
+      </Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Cursor" Value="Arrow" />
+      </Style>
+    </ControlTheme>
+  </Window.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="36" />
+    </Grid.RowDefinitions>
+    <Grid Margin="18,16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="12" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <c:GroupBox Header="选择机型" Theme="{StaticResource RepairSuperCardGroupBoxStyle}" HorizontalContentAlignment="Stretch">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="68" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="10" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="10" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Text="品牌" VerticalAlignment="Center" Foreground="#FF64748B" />
+          <ComboBox x:Name="BrandComboBox" Grid.Column="1" Theme="{StaticResource RepairSuperComboBoxStyle}" SelectionChanged="BrandComboBox_SelectionChanged" />
+          <TextBlock Grid.Row="2" Text="系列" VerticalAlignment="Center" Foreground="#FF64748B" />
+          <ComboBox
+              x:Name="SeriesComboBox"
+              Grid.Row="2"
+              Grid.Column="1"
+              Theme="{StaticResource RepairSuperComboBoxStyle}"
+              SelectionChanged="SeriesComboBox_SelectionChanged" />
+          <TextBlock Grid.Row="4" Text="机型" VerticalAlignment="Center" Foreground="#FF64748B" />
+          <ComboBox
+              x:Name="DeviceComboBox"
+              Grid.Row="4"
+              Grid.Column="1"
+              Theme="{StaticResource RepairSuperComboBoxStyle}"
+              SelectionChanged="DeviceComboBox_SelectionChanged" />
+          <Border
+              Grid.Row="5"
+              Grid.ColumnSpan="2"
+              Margin="0,12,0,0"
+              Padding="10,8"
+              Background="#FFFFFBEB"
+              BorderBrush="#FFFDE7B0"
+              BorderThickness="1"
+              CornerRadius="6">
+            <TextBlock
+                Text="本功能仅适用于可正常进入 FastbootD 模式的设备；无法进入 FastbootD 模式时，请先修复后再使用本功能。"
+                TextWrapping="Wrap"
+                LineHeight="18"
+                FontSize="11"
+                Foreground="#FFB45309" />
+          </Border>
+        </Grid>
+      </c:GroupBox>
+      <Button
+          x:Name="RepairButton"
+          Grid.Row="2"
+          Content="开始修复"
+          Click="RepairButton_Click"
+          Theme="{StaticResource RepairSuperPrimaryButtonStyle}" />
+    </Grid>
+    <Border Grid.Row="1" Background="White" BorderBrush="#FFE7E9EF" BorderThickness="0,1,0,0">
+      <TextBlock
+          x:Name="StatusText"
+          Margin="18,0"
+          Text="正在加载云端机型..."
+          VerticalAlignment="Center"
+          FontSize="11"
+          Foreground="#FF64748B" />
+    </Border>
+    <Border x:Name="BusyOverlay" Grid.RowSpan="2" IsVisible="False" Background="#220F172A">
+      <Border
+          Width="310"
+          Padding="20"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Background="White"
+          BorderBrush="#FFE2E6ED"
+          BorderThickness="1"
+          CornerRadius="8">
+        <TextBlock
+            x:Name="BusyText"
+            HorizontalAlignment="Center"
+            TextAlignment="Center"
+            TextWrapping="Wrap"
+            Foreground="#FF475569"
+            Text="正在处理..." />
+      </Border>
+    </Border>
+  </Grid>
+</Window>

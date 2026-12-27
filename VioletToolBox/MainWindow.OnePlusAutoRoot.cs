@@ -7,7 +7,6 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using Payload_Dumper_C_.Core;
 
 namespace WpfApp1
@@ -42,7 +41,7 @@ namespace WpfApp1
             }
 
             var startButton = btnAutoRoot;
-            var cancelButton = this.FindName("btnCancelAutoRoot") as System.Windows.Controls.Button;
+            var cancelButton = this.FindName("btnCancelAutoRoot") as Avalonia.Controls.Button;
             if (startButton != null) startButton.IsEnabled = false;
             if (cancelButton != null) cancelButton.IsEnabled = true;
             if (OnePlusAutoRootModeRadioButton != null) OnePlusAutoRootModeRadioButton.IsEnabled = false;
@@ -158,10 +157,10 @@ namespace WpfApp1
                 string patchedImage = Path.Combine(workDirectory, partitionName + "_patched.img");
                 if (string.Equals(patchScheme, "Alpha", StringComparison.OrdinalIgnoreCase))
                 {
-                    magiskbootPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "magiskboot.exe");
+                    magiskbootPath = MacTools.Find("magiskboot");
                     if (!File.Exists(magiskbootPath))
                     {
-                        throw new FileNotFoundException("未找到脱机修补所需的 magiskboot.exe。", magiskbootPath);
+                        throw new FileNotFoundException("未找到脱机修补所需的 magiskboot。", magiskbootPath);
                     }
                     tempDir = workDirectory;
                     if (!await ExecuteMagiskPatchAsync(sourceImage, patchedImage, managerApk))
@@ -302,7 +301,7 @@ namespace WpfApp1
                         AppendAutorootLog($"请手动安装管理器: {manualApkPath}", "yellow");
                         TryShowFileInExplorer(manualApkPath);
                     }
-                    System.Windows.MessageBox.Show(
+                    WpfCompat.MessageBox.Show(
                         !string.IsNullOrWhiteSpace(manualApkPath)
                             ? $"ROOT镜像已刷入并成功开机。\n\n由于手机未开启USB安装、存在锁屏密码或系统限制，{manager.DisplayName} 未能自动安装。\n安装包已保存到：\n{manualApkPath}\n\n请手动安装即可。"
                             : $"ROOT镜像已刷入并成功开机。\n\n{manager.DisplayName} 未能自动安装，请手动下载安装管理器。",
@@ -324,13 +323,13 @@ namespace WpfApp1
                 UpdateAutorootProgress(0, "无可用ROM");
                 const string message = "云端无可用Rom版本，请使用常规脱机修补模式";
                 AppendAutorootLog(message, "yellow");
-                System.Windows.MessageBox.Show(message, "一加全自动ROOT", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show(message, "一加全自动ROOT", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
                 UpdateAutorootProgress(0, "任务失败");
                 AppendAutorootLog($"一加全自动ROOT失败: {ex.Message}", "red");
-                System.Windows.MessageBox.Show(ex.Message, "一加全自动ROOT", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show(ex.Message, "一加全自动ROOT", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -368,7 +367,7 @@ namespace WpfApp1
             string sourceImage = txtBootPath?.Text?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(sourceImage) || sourceImage == OfflineBootFileHint || !File.Exists(sourceImage))
             {
-                System.Windows.MessageBox.Show("请先选择有效的 init_boot.img 或 boot.img。", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("请先选择有效的 init_boot.img 或 boot.img。", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -380,7 +379,7 @@ namespace WpfApp1
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show(ex.Message, patchScheme, MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show(ex.Message, patchScheme, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -395,12 +394,12 @@ namespace WpfApp1
                                    selectedManagerApk == OfflineManagerFileHint;
             if (!downloadManager && !File.Exists(selectedManagerApk))
             {
-                System.Windows.MessageBox.Show("所选管理器安装包不存在。", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("所选管理器安装包不存在。", "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var startButton = btnAutoRoot;
-            var cancelButton = this.FindName("btnCancelAutoRoot") as System.Windows.Controls.Button;
+            var cancelButton = this.FindName("btnCancelAutoRoot") as Avalonia.Controls.Button;
             if (startButton != null) startButton.IsEnabled = false;
             if (cancelButton != null) cancelButton.IsEnabled = true;
             if (OnePlusAutoRootModeRadioButton != null) OnePlusAutoRootModeRadioButton.IsEnabled = false;
@@ -584,7 +583,7 @@ namespace WpfApp1
                         AppendAutorootLog($"请手动安装管理器: {manualApkPath}", "yellow");
                         TryShowFileInExplorer(manualApkPath);
                     }
-                    System.Windows.MessageBox.Show(
+                    WpfCompat.MessageBox.Show(
                         !string.IsNullOrWhiteSpace(manualApkPath)
                             ? $"ROOT镜像已刷入并成功开机。\n\n管理器未能自动安装，安装包已保存到：\n{manualApkPath}\n\n请手动安装即可。"
                             : "ROOT镜像已刷入并成功开机。\n\n管理器未能自动安装，请手动安装。",
@@ -605,7 +604,7 @@ namespace WpfApp1
             {
                 UpdateAutorootProgress(0, "任务失败");
                 AppendAutorootLog($"自动刷入任务失败: {ex.Message}", "red");
-                System.Windows.MessageBox.Show(ex.Message, "自动刷入并安装APK", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show(ex.Message, "自动刷入并安装APK", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -696,16 +695,16 @@ namespace WpfApp1
 
             if (LkmKmiPanel != null)
             {
-                LkmKmiPanel.Visibility = isLkm
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+                LkmKmiPanel.IsVisible = isLkm
+                    ? true
+                    : false;
                 LkmKmiPanel.IsEnabled = isLkm && isOfflineMode;
             }
             if (AutoDetectKmiCheckBox != null)
             {
-                AutoDetectKmiCheckBox.Visibility = isLkm && isOfflineMode
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+                AutoDetectKmiCheckBox.IsVisible = isLkm && isOfflineMode
+                    ? true
+                    : false;
                 AutoDetectKmiCheckBox.IsHitTestVisible = isLkm && isOfflineMode;
                 AutoDetectKmiCheckBox.Opacity = 1;
                 if (!isLkm) AutoDetectKmiCheckBox.IsChecked = false;
@@ -739,7 +738,7 @@ namespace WpfApp1
         {
             if (_onePlusAutoRootCriticalFlash)
             {
-                System.Windows.MessageBox.Show(
+                WpfCompat.MessageBox.Show(
                     "正在写入分区，此阶段不能取消任务。",
                     "取消任务",
                     MessageBoxButton.OK,
@@ -750,7 +749,7 @@ namespace WpfApp1
             var cancellation = _onePlusAutoRootCancellation;
             if (cancellation == null || cancellation.IsCancellationRequested) return;
 
-            var cancelButton = this.FindName("btnCancelAutoRoot") as System.Windows.Controls.Button;
+            var cancelButton = this.FindName("btnCancelAutoRoot") as Avalonia.Controls.Button;
             if (cancelButton != null) cancelButton.IsEnabled = false;
             UpdateAutorootProgress(AutorootProgressBar?.Value ?? 0, "正在取消");
             AppendAutorootLog("用户正在取消一加全自动ROOT任务...", "yellow");
@@ -794,12 +793,7 @@ namespace WpfApp1
         {
             try
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{filePath}\"",
-                    UseShellExecute = true
-                });
+                MacShell.Reveal(filePath);
             }
             catch
             {
@@ -897,7 +891,7 @@ namespace WpfApp1
             // 因此只在两个当前用户应用数据目录均不可用时尝试。
             try
             {
-                string applicationDirectory = AppContext.BaseDirectory;
+                string applicationDirectory = AppPaths.Data;
                 if (string.IsNullOrWhiteSpace(applicationDirectory))
                 {
                     throw new DirectoryNotFoundException("无法获取程序目录。");
@@ -930,7 +924,7 @@ namespace WpfApp1
                 string publicDocumentsFile = string.IsNullOrWhiteSpace(publicDocumentsRoot)
                     ? string.Empty
                     : Path.Combine(publicDocumentsRoot, "VioletTool", "Used.txt");
-                string applicationDirectory = AppContext.BaseDirectory;
+                string applicationDirectory = AppPaths.Data;
                 string applicationFile = string.IsNullOrWhiteSpace(applicationDirectory)
                     ? string.Empty
                     : Path.Combine(applicationDirectory, "Used.txt");
@@ -1033,24 +1027,24 @@ namespace WpfApp1
         {
             void Update()
             {
-                var usageRun = this.FindName("AutorootTrafficUsedRun") as System.Windows.Documents.Run;
+                var usageRun = this.FindName("AutorootTrafficUsedRun") as Avalonia.Controls.Documents.Run;
                 if (usageRun == null) return;
                 double megabytes = Math.Max(0, bytes) / 1024d / 1024d;
                 usageRun.Text = megabytes.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "MB流量.";
                 usageRun.Foreground = megabytes >= 500d
-                    ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 53, 69))
+                    ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 53, 69))
                     : megabytes >= 100d
-                        ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(230, 126, 34))
-                        : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(40, 167, 69));
+                        ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(230, 126, 34))
+                        : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(40, 167, 69));
             }
 
-            if (Dispatcher.CheckAccess()) Update();
-            else Dispatcher.Invoke(Update);
+            if (UiDispatcher.Current.CheckAccess()) Update();
+            else UiDispatcher.Current.Invoke(Update);
         }
 
         private void AutorootDonateLink_RequestNavigate(
             object sender,
-            System.Windows.Navigation.RequestNavigateEventArgs e)
+            WpfCompat.RequestNavigateEventArgs e)
         {
             try
             {
@@ -1232,7 +1226,7 @@ namespace WpfApp1
 
         private string GetSelectedOfflineLkmKmi()
         {
-            if (LkmKmiComboBox?.SelectedItem is System.Windows.Controls.ComboBoxItem item &&
+            if (LkmKmiComboBox?.SelectedItem is Avalonia.Controls.ComboBoxItem item &&
                 item.Content is string value &&
                 !string.IsNullOrWhiteSpace(value))
             {
@@ -1261,13 +1255,13 @@ namespace WpfApp1
             string kmi = ParseAutoRootKmi(kernelVersion);
 
             bool supported = false;
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (LkmKmiComboBox == null) return;
 
                 foreach (object entry in LkmKmiComboBox.Items)
                 {
-                    if (entry is System.Windows.Controls.ComboBoxItem item &&
+                    if (entry is Avalonia.Controls.ComboBoxItem item &&
                         string.Equals(item.Content?.ToString(), kmi, StringComparison.OrdinalIgnoreCase))
                     {
                         LkmKmiComboBox.SelectedItem = item;
@@ -1352,14 +1346,14 @@ namespace WpfApp1
                 throw new FileNotFoundException("未找到需要修补的 boot.img。", sourceImage);
             }
             string resourceRoot = ResolveKernelPatchRoot();
-            string kptoolsPath = Path.Combine(resourceRoot, "kptools.exe");
+            string kptoolsPath = MacTools.Find("kptools");
             string kpimgName = string.Equals(patchScheme, "FolkPatch", StringComparison.OrdinalIgnoreCase)
                 ? "fkpimg"
                 : "akpimg";
             string kpimgPath = Path.Combine(resourceRoot, kpimgName);
             if (!File.Exists(kptoolsPath))
             {
-                throw new FileNotFoundException("未找到 KernelPatch 修补器 kptools.exe。", kptoolsPath);
+                throw new FileNotFoundException("未找到 KernelPatch 修补器 kptools。", kptoolsPath);
             }
             if (!File.Exists(kpimgPath))
             {
@@ -1494,7 +1488,7 @@ namespace WpfApp1
 
         private static string ResolveKernelPatchRoot()
         {
-            string resourceRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "KernelPatch");
+            string resourceRoot = Path.Combine(AppPaths.Resources, "KernelPatch");
             return Directory.Exists(resourceRoot)
                 ? resourceRoot
                 : throw new DirectoryNotFoundException(
@@ -1514,7 +1508,7 @@ namespace WpfApp1
             }
 
             string lkmRoot = ResolveLkmPatchRoot();
-            string ksudPath = Path.Combine(lkmRoot, "ksud.exe");
+            string ksudPath = MacTools.Find("ksud");
             string moduleFolder = string.Equals(patchScheme, "ReSukiSU LKM", StringComparison.OrdinalIgnoreCase)
                 ? "ReSukiSU"
                 : string.Equals(patchScheme, "SukiSU LKM", StringComparison.OrdinalIgnoreCase)
@@ -1523,7 +1517,7 @@ namespace WpfApp1
             string modulePath = Path.Combine(lkmRoot, moduleFolder, kmi + "_kernelsu.ko");
             if (!File.Exists(ksudPath))
             {
-                throw new FileNotFoundException("未找到 LKM 修补器 ksud.exe。", ksudPath);
+                throw new FileNotFoundException("未找到 LKM 修补器 ksud。", ksudPath);
             }
             if (!File.Exists(modulePath))
             {
@@ -1553,7 +1547,7 @@ namespace WpfApp1
 
         private static string ResolveLkmPatchRoot()
         {
-            string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string baseDirectory = AppPaths.Resources;
             string[] candidates =
             {
                 Path.Combine(baseDirectory, "LKM_Patch"),
@@ -1566,9 +1560,9 @@ namespace WpfApp1
                     "win-x64",
                     "LKM_Patch"))
             };
-            string? found = candidates.FirstOrDefault(path => File.Exists(Path.Combine(path, "ksud.exe")));
+            string? found = candidates.FirstOrDefault(path => File.Exists(MacTools.Find("ksud")));
             return found ?? throw new DirectoryNotFoundException(
-                "未找到 LKM_Patch 资源目录，请确认 ksud.exe 和 KMI 模块已随程序发布。");
+                "未找到 LKM_Patch 资源目录，请确认 ksud 和 KMI 模块已随程序发布。");
         }
 
         private async Task<AutoRootRomMatch> FindOnePlusRomAsync(
@@ -2067,8 +2061,8 @@ namespace WpfApp1
                 AutorootProgressBar.Tag = status;
             }
 
-            if (Dispatcher.CheckAccess()) Update();
-            else Dispatcher.Invoke(Update);
+            if (UiDispatcher.Current.CheckAccess()) Update();
+            else UiDispatcher.Current.Invoke(Update);
         }
 
         private void TryCleanupAutoRootDirectory(string workDirectory, string rootDirectory, bool createdRoot)

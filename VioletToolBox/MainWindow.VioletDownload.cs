@@ -1,4 +1,3 @@
-using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -7,8 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
 using SmartTool;
 
 namespace WpfApp1
@@ -60,7 +57,7 @@ namespace WpfApp1
             var url = VioletDownloadUrlTextBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(url))
             {
-                System.Windows.MessageBox.Show("请先输入初始下载链接。", "缺少链接", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("请先输入初始下载链接。", "缺少链接", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -89,7 +86,7 @@ namespace WpfApp1
 
             if (string.IsNullOrWhiteSpace(url))
             {
-                System.Windows.MessageBox.Show("没有可用于继续下载的链接。", "缺少链接", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("没有可用于继续下载的链接。", "缺少链接", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -106,7 +103,7 @@ namespace WpfApp1
             var replacementUrl = VioletDownloadReplacementUrlTextBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(replacementUrl))
             {
-                System.Windows.MessageBox.Show("请先粘贴新的动态链接。", "缺少新链接", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("请先粘贴新的动态链接。", "缺少新链接", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -137,7 +134,7 @@ namespace WpfApp1
             var currentPath = VioletDownloadOutputPathTextBox.Text.Trim();
             var directory = Directory.Exists(currentPath) ? currentPath : Path.GetDirectoryName(currentPath);
 
-            var dialog = new OpenFolderDialog
+            var dialog = new WpfCompat.OpenFolderDialog
             {
                 Title = "选择保存目录",
                 InitialDirectory = GetVioletDownloadExistingDirectory(directory)
@@ -158,16 +155,11 @@ namespace WpfApp1
 
             if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
             {
-                System.Windows.MessageBox.Show("保存目录不存在。", "无法打开目录", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("保存目录不存在。", "无法打开目录", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = $"\"{folderPath}\"",
-                UseShellExecute = true
-            });
+            MacShell.OpenFolder(folderPath);
         }
 
         private async Task StartVioletDownloadAsync(string url, string reason)
@@ -182,7 +174,7 @@ namespace WpfApp1
                 var aria2Path = ResolveVioletDownloadAria2ExecutablePath();
                 if (aria2Path is null)
                 {
-                    System.Windows.MessageBox.Show("未找到 aria2c.exe，请确认它已被复制到程序输出目录。", "缺少 aria2c", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("未找到 aria2c，请确认它已被复制到程序输出目录。", "缺少 aria2c", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
@@ -212,7 +204,6 @@ namespace WpfApp1
                 _violetDownloadIsPaused = false;
                 _violetDownloadCurrentSpeed = "";
                 _violetDownloadCurrentEta = "";
-                VioletDownloadProgressBar.BeginAnimation(System.Windows.Controls.ProgressBar.ValueProperty, null);
                 VioletDownloadProgressBar.Value = 0;
                 VioletDownloadProgressBar.Tag = "等待进度...";
                 VioletDownloadProgressTextBlock.Text = "aria2c 已启动，正在等待下载进度...";
@@ -242,7 +233,7 @@ namespace WpfApp1
                 process.ErrorDataReceived += (_, args) => HandleVioletDownloadProcessOutput(args.Data);
                 process.Exited += (_, _) =>
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         var exitCode = process.ExitCode;
                         _violetDownloadAria2Process = null;
@@ -256,7 +247,6 @@ namespace WpfApp1
 
                         if (exitCode == 0)
                         {
-                            VioletDownloadProgressBar.BeginAnimation(System.Windows.Controls.ProgressBar.ValueProperty, null);
                             VioletDownloadProgressBar.Value = 100;
                             VioletDownloadProgressBar.Tag = "下载完成";
                             VioletDownloadProgressTextBlock.Text = "下载完成。";
@@ -275,7 +265,7 @@ namespace WpfApp1
 
                 if (!process.Start())
                 {
-                    System.Windows.MessageBox.Show("aria2c 启动失败。", "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                    WpfCompat.MessageBox.Show("aria2c 启动失败。", "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
                     UpdateVioletDownloadUiState(isRunning: false);
                     return;
                 }
@@ -288,7 +278,7 @@ namespace WpfApp1
             {
                 UpdateVioletDownloadUiState(isRunning: false);
                 AppendVioletDownloadLog($"启动下载失败：{ex.Message}");
-                System.Windows.MessageBox.Show(ex.Message, "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show(ex.Message, "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -361,7 +351,7 @@ namespace WpfApp1
                 return;
             }
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 AppendVioletDownloadLog(line);
                 UpdateVioletDownloadProgressFromLog(line);
@@ -374,7 +364,6 @@ namespace WpfApp1
             if (percentMatch.Success &&
                 double.TryParse(percentMatch.Groups["value"].Value, out var percentValue))
             {
-                VioletDownloadProgressBar.BeginAnimation(System.Windows.Controls.ProgressBar.ValueProperty, null);
                 VioletDownloadProgressBar.Value = Math.Clamp(percentValue, 0, 100);
             }
 
@@ -396,7 +385,7 @@ namespace WpfApp1
             }
         }
 
-        private void VioletDownloadProgressBar_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        private void VioletDownloadProgressBar_ValueChanged(object sender, RangeChangedEventArgs e)
         {
             UpdateVioletDownloadProgressText();
         }
@@ -433,7 +422,7 @@ namespace WpfApp1
             var outputPath = VioletDownloadOutputPathTextBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(outputPath))
             {
-                System.Windows.MessageBox.Show("请先选择保存文件路径。", "缺少保存路径", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show("请先选择保存文件路径。", "缺少保存路径", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
 
@@ -443,7 +432,7 @@ namespace WpfApp1
                 var directory = Path.GetDirectoryName(fullPath);
                 if (string.IsNullOrWhiteSpace(directory))
                 {
-                    System.Windows.MessageBox.Show("保存路径无效。", "路径错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    WpfCompat.MessageBox.Show("保存路径无效。", "路径错误", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
 
@@ -453,7 +442,7 @@ namespace WpfApp1
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show(ex.Message, "路径错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfCompat.MessageBox.Show(ex.Message, "路径错误", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
         }

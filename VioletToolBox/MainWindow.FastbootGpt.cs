@@ -9,7 +9,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Xml.Linq;
 
 namespace WpfApp1
@@ -912,7 +911,7 @@ namespace WpfApp1
 
         private string? ShowPartitionBackupFormatDialog(string operationName)
         {
-            var dialog = new System.Windows.Window
+            var dialog = new WpfCompat.WpfWindow
             {
                 Title = "选择镜像格式",
                 Width = 430,
@@ -921,92 +920,92 @@ namespace WpfApp1
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
-                Background = System.Windows.Media.Brushes.White,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI")
+                Background = Avalonia.Media.Brushes.White,
+                FontFamily = new Avalonia.Media.FontFamily("Microsoft YaHei UI")
             };
 
-            var root = new System.Windows.Controls.Grid
+            var root = new Avalonia.Controls.Grid
             {
                 Margin = new Thickness(24, 20, 24, 18)
             };
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = GridLength.Auto });
 
-            var heading = new System.Windows.Controls.TextBlock
+            var heading = new Avalonia.Controls.TextBlock
             {
                 Text = $"请选择{operationName}文件格式",
                 FontSize = 17,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(38, 49, 66))
+                FontWeight = FontWeight.SemiBold,
+                Foreground = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(38, 49, 66))
             };
-            System.Windows.Controls.Grid.SetRow(heading, 0);
+            Avalonia.Controls.Grid.SetRow(heading, 0);
             root.Children.Add(heading);
 
-            var options = new System.Windows.Controls.StackPanel
+            var options = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
-            var imgRadio = new System.Windows.Controls.RadioButton
+            var imgRadio = new Avalonia.Controls.RadioButton
             {
                 GroupName = "PartitionBackupFormat",
                 Content = ".img 格式",
                 IsChecked = true,
                 FontSize = 13,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 58, 0)
             };
-            var binRadio = new System.Windows.Controls.RadioButton
+            var binRadio = new Avalonia.Controls.RadioButton
             {
                 GroupName = "PartitionBackupFormat",
                 Content = ".bin 格式",
                 FontSize = 13,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeight.SemiBold
             };
             options.Children.Add(imgRadio);
             options.Children.Add(binRadio);
-            var optionsBorder = new System.Windows.Controls.Border
+            var optionsBorder = new Avalonia.Controls.Border
             {
                 Margin = new Thickness(0, 14, 0, 14),
                 Padding = new Thickness(18, 15, 18, 15),
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
-                BorderBrush = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(226, 232, 240)),
-                Background = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(250, 251, 253)),
+                BorderBrush = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(226, 232, 240)),
+                Background = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(250, 251, 253)),
                 Child = options
             };
-            System.Windows.Controls.Grid.SetRow(optionsBorder, 1);
+            Avalonia.Controls.Grid.SetRow(optionsBorder, 1);
             root.Children.Add(optionsBorder);
 
             string? selectedExtension = null;
-            var buttonPanel = new System.Windows.Controls.StackPanel
+            var buttonPanel = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
             };
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 86,
                 Height = 32,
                 Margin = new Thickness(0, 0, 10, 0),
-                Background = System.Windows.Media.Brushes.White,
-                BorderBrush = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(203, 213, 225))
+                Background = Avalonia.Media.Brushes.White,
+                BorderBrush = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(203, 213, 225))
             };
-            var confirmButton = new System.Windows.Controls.Button
+            var confirmButton = new Avalonia.Controls.Button
             {
                 Content = "确定",
                 Width = 96,
                 Height = 32,
-                Background = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(190, 112, 225)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Background = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(190, 112, 225)),
+                Foreground = Avalonia.Media.Brushes.White,
                 BorderThickness = new Thickness(0),
                 IsDefault = true
             };
@@ -1018,7 +1017,7 @@ namespace WpfApp1
             };
             buttonPanel.Children.Add(cancelButton);
             buttonPanel.Children.Add(confirmButton);
-            System.Windows.Controls.Grid.SetRow(buttonPanel, 2);
+            Avalonia.Controls.Grid.SetRow(buttonPanel, 2);
             root.Children.Add(buttonPanel);
 
             dialog.Content = root;
@@ -1027,7 +1026,7 @@ namespace WpfApp1
 
         private bool ShowErasePartitionConfirmationDialog(IReadOnlyList<string> partitionNames)
         {
-            var dialog = new System.Windows.Window
+            var dialog = new WpfCompat.WpfWindow
             {
                 Title = "确认擦除分区",
                 Width = 430,
@@ -1036,27 +1035,27 @@ namespace WpfApp1
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
-                Background = System.Windows.Media.Brushes.White,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI")
+                Background = Avalonia.Media.Brushes.White,
+                FontFamily = new Avalonia.Media.FontFamily("Microsoft YaHei UI")
             };
 
-            var root = new System.Windows.Controls.Grid
+            var root = new Avalonia.Controls.Grid
             {
                 Margin = new Thickness(24, 20, 24, 18)
             };
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = GridLength.Auto });
 
-            var heading = new System.Windows.Controls.TextBlock
+            var heading = new Avalonia.Controls.TextBlock
             {
                 Text = "请确认本次擦除的分区",
                 FontSize = 17,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(38, 49, 66))
+                FontWeight = FontWeight.SemiBold,
+                Foreground = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(38, 49, 66))
             };
-            System.Windows.Controls.Grid.SetRow(heading, 0);
+            Avalonia.Controls.Grid.SetRow(heading, 0);
             root.Children.Add(heading);
 
             const int visiblePartitionLimit = 5;
@@ -1066,19 +1065,19 @@ namespace WpfApp1
                 partitionPreview += $" 等 {partitionNames.Count} 个分区";
             }
 
-            var contentPanel = new System.Windows.Controls.StackPanel
+            var contentPanel = new Avalonia.Controls.StackPanel
             {
-                VerticalAlignment = System.Windows.VerticalAlignment.Center
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
-            contentPanel.Children.Add(new System.Windows.Controls.TextBlock
+            contentPanel.Children.Add(new Avalonia.Controls.TextBlock
             {
                 Text = $"即将擦除 {partitionNames.Count} 个分区",
                 FontSize = 13,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(51, 65, 85))
+                FontWeight = FontWeight.SemiBold,
+                Foreground = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(51, 65, 85))
             });
-            contentPanel.Children.Add(new System.Windows.Controls.TextBlock
+            contentPanel.Children.Add(new Avalonia.Controls.TextBlock
             {
                 Text = partitionPreview,
                 Margin = new Thickness(0, 7, 0, 0),
@@ -1086,58 +1085,58 @@ namespace WpfApp1
                 TextWrapping = TextWrapping.Wrap,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxHeight = 38,
-                Foreground = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(100, 116, 139))
+                Foreground = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(100, 116, 139))
             });
-            contentPanel.Children.Add(new System.Windows.Controls.TextBlock
+            contentPanel.Children.Add(new Avalonia.Controls.TextBlock
             {
                 Text = "擦除分区不等于清理设备，擦除所有分区会导致黑砖，小白请谨慎操作哦！！！",
                 Margin = new Thickness(0, 12, 0, 0),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(217, 119, 6))
+                Foreground = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(217, 119, 6))
             });
 
-            var contentBorder = new System.Windows.Controls.Border
+            var contentBorder = new Avalonia.Controls.Border
             {
                 Margin = new Thickness(0, 14, 0, 14),
                 Padding = new Thickness(12, 15, 12, 15),
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
-                BorderBrush = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(226, 232, 240)),
-                Background = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(250, 251, 253)),
+                BorderBrush = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(226, 232, 240)),
+                Background = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(250, 251, 253)),
                 Child = contentPanel
             };
-            System.Windows.Controls.Grid.SetRow(contentBorder, 1);
+            Avalonia.Controls.Grid.SetRow(contentBorder, 1);
             root.Children.Add(contentBorder);
 
-            var buttonPanel = new System.Windows.Controls.StackPanel
+            var buttonPanel = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
             };
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 86,
                 Height = 32,
                 Margin = new Thickness(0, 0, 10, 0),
-                Background = System.Windows.Media.Brushes.White,
-                BorderBrush = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(203, 213, 225)),
+                Background = Avalonia.Media.Brushes.White,
+                BorderBrush = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(203, 213, 225)),
                 IsCancel = true
             };
-            var confirmButton = new System.Windows.Controls.Button
+            var confirmButton = new Avalonia.Controls.Button
             {
                 Content = "确认擦除",
                 Width = 96,
                 Height = 32,
-                Background = new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(190, 112, 225)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Background = new Avalonia.Media.SolidColorBrush(
+                    Avalonia.Media.Color.FromRgb(190, 112, 225)),
+                Foreground = Avalonia.Media.Brushes.White,
                 BorderThickness = new Thickness(0),
                 IsDefault = true
             };
@@ -1145,7 +1144,7 @@ namespace WpfApp1
             confirmButton.Click += (_, _) => dialog.DialogResult = true;
             buttonPanel.Children.Add(cancelButton);
             buttonPanel.Children.Add(confirmButton);
-            System.Windows.Controls.Grid.SetRow(buttonPanel, 2);
+            Avalonia.Controls.Grid.SetRow(buttonPanel, 2);
             root.Children.Add(buttonPanel);
 
             dialog.Content = root;
@@ -1161,12 +1160,7 @@ namespace WpfApp1
             {
                 if (Directory.Exists(path))
                 {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = "explorer.exe",
-                        Arguments = $"\"{path}\"",
-                        UseShellExecute = true
-                    });
+                    MacShell.OpenFolder(path);
                 }
             }
             catch

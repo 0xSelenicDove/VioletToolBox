@@ -1,9 +1,8 @@
-using System.Windows;
 using SuperFix.Core;
 
 namespace WpfApp1.SuperRepair;
 
-public partial class SuperSizeMismatchWindow : Window
+public partial class SuperSizeMismatchWindow : WpfWindow
 {
     public SuperSizeMismatchWindow(
         string selectedDevice,

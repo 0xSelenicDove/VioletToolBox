@@ -8,11 +8,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Input;
 using System.IO;
 using System.Text.Json;
 using Payload_Dumper_C_.Core;
@@ -601,18 +596,18 @@ namespace WpfApp1
         private string _lastRomSelectOutputText = string.Empty;
         private string _lastLenovoQueryOutputText = string.Empty;
 
-        private static System.Windows.Media.Brush GetRomDownloadLogBrush(string level)
+        private static Avalonia.Media.IBrush GetRomDownloadLogBrush(string level)
         {
             return level switch
             {
-                "成功" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(40, 167, 69)),
-                "错误" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 53, 69)),
-                "警告" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 165, 0)),
-                _ => new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 51, 51))
+                "成功" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(40, 167, 69)),
+                "错误" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 53, 69)),
+                "警告" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(255, 165, 0)),
+                _ => new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 51, 51))
             };
         }
 
-        private static void AppendLogMessageRuns(Paragraph paragraph, string message, System.Windows.Media.Brush defaultBrush)
+        private static void AppendLogMessageRuns(Paragraph paragraph, string message, Avalonia.Media.IBrush defaultBrush)
         {
             if (string.IsNullOrEmpty(message))
             {
@@ -620,7 +615,7 @@ namespace WpfApp1
             }
 
             int currentIndex = 0;
-            System.Windows.Media.Brush linkBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(123, 63, 228));
+            Avalonia.Media.IBrush linkBrush = new SolidColorBrush(Avalonia.Media.Color.FromRgb(123, 63, 228));
 
             foreach (Match match in LogUrlRegex.Matches(message))
             {
@@ -635,7 +630,7 @@ namespace WpfApp1
                 paragraph.Inlines.Add(new Run(match.Value)
                 {
                     Foreground = linkBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
 
                 currentIndex = match.Index + match.Length;
@@ -657,7 +652,7 @@ namespace WpfApp1
 
             string timestamp = DateTime.Now.ToString("HH:mm:ss");
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var defaultBrush = GetRomDownloadLogBrush(level);
                 logRichTextBox.Document.PagePadding = new Thickness(0);
@@ -665,8 +660,7 @@ namespace WpfApp1
                 {
                     Margin = new Thickness(0),
                     Padding = new Thickness(0),
-                    LineHeight = 16,
-                    LineStackingStrategy = LineStackingStrategy.BlockLineHeight
+                    LineHeight = 16
                 };
                 paragraph.Inlines.Add(new Run($"[{timestamp}] ")
                 {
@@ -2255,9 +2249,9 @@ namespace WpfApp1
             _romSelectItemsByVersionName.Clear();
         }
 
-        private static string? GetSelectedComboBoxItemText(System.Windows.Controls.ComboBox? comboBox)
+        private static string? GetSelectedComboBoxItemText(Avalonia.Controls.ComboBox? comboBox)
         {
-            return GetRawLocalizedContent(comboBox?.SelectedItem as System.Windows.Controls.ComboBoxItem);
+            return GetRawLocalizedContent(comboBox?.SelectedItem as Avalonia.Controls.ComboBoxItem);
         }
 
         private string GetSelectedRomSelectPackageType()
@@ -2613,7 +2607,7 @@ namespace WpfApp1
             return bestMatch;
         }
 
-        private static void SortRomVersionComboBoxAscending(System.Windows.Controls.ComboBox comboBox)
+        private static void SortRomVersionComboBoxAscending(Avalonia.Controls.ComboBox comboBox)
         {
             var sortedItems = comboBox.Items
                 .Cast<object>()
@@ -3576,7 +3570,7 @@ namespace WpfApp1
                 var copiedRecommended = copyPrimaryOnly &&
                     linkOptions?.Any(option => option.IsPrimary &&
                         string.Equals(CleanLink(option.Url), linksText, StringComparison.OrdinalIgnoreCase)) == true;
-                System.Windows.Clipboard.SetText(linksText);
+                WpfCompat.Clipboard.SetText(linksText);
                 AppendRomDownloadLog(
                     "警告",
                     copyPrimaryOnly
@@ -3591,47 +3585,19 @@ namespace WpfApp1
             }
         }
 
-        private void LaunchDownloaderExe(string exeFileName, string friendlyName)
-        {
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var fullPath = Path.Combine(baseDir, "exe", exeFileName);
-
-            if (!File.Exists(fullPath))
-            {
-                AppendRomDownloadLog("错误", $"未找到{friendlyName}：{fullPath}");
-                return;
-            }
-
-            try
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = fullPath,
-                    WorkingDirectory = Path.GetDirectoryName(fullPath) ?? baseDir,
-                    UseShellExecute = true
-                };
-                Process.Start(psi);
-                AppendRomDownloadLog("成功", $"已启动{friendlyName}");
-            }
-            catch (Exception ex)
-            {
-                AppendRomDownloadLog("错误", $"启动{friendlyName}失败：{ex.Message}");
-            }
-        }
-
         private void LaunchNekoDownloader_Click(object sender, RoutedEventArgs e)
         {
-            LaunchDownloaderExe("Neko.exe", "官方下载器");
+            AppendRomDownloadLog("错误", WindowsDownloaderNotice);
         }
 
         private void LaunchNdmDownloader_Click(object sender, RoutedEventArgs e)
         {
-            LaunchDownloaderExe("NDM.exe", "NDM下载器");
+            AppendRomDownloadLog("错误", WindowsDownloaderNotice);
         }
 
         private async void RomNetworkRepairButton_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as System.Windows.Controls.Button;
+            var button = sender as Avalonia.Controls.Button;
             if (button != null)
             {
                 button.IsEnabled = false;
@@ -3639,49 +3605,12 @@ namespace WpfApp1
 
             AppendRomDownloadLog("信息", "正在请求管理员权限并修复网络 DNS...");
 
-            const string repairScript = """
-                $ErrorActionPreference = 'Stop'
-                try {
-                    $adapters = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' -and -not $_.Virtual }
-                    if (-not $adapters) {
-                        throw 'No connected physical network adapter was found.'
-                    }
-
-                    foreach ($adapter in $adapters) {
-                        Set-DnsClientServerAddress -InterfaceIndex $adapter.ifIndex -ServerAddresses @('223.5.5.5', '1.1.1.1')
-                    }
-
-                    ipconfig /flushdns | Out-Null
-                    exit 0
-                }
-                catch {
-                    exit 1
-                }
-                """;
-
             try
             {
-                string encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(repairScript));
-                var startInfo = new ProcessStartInfo
+                (int exitCode, string output) = await MacShell.SetDnsAsync("223.5.5.5", "1.1.1.1").ConfigureAwait(true);
+                if (exitCode != 0)
                 {
-                    FileName = "powershell.exe",
-                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}",
-                    UseShellExecute = true,
-                    Verb = "runas",
-                    WindowStyle = ProcessWindowStyle.Hidden
-                };
-
-                using var process = Process.Start(startInfo);
-                if (process == null)
-                {
-                    AppendRomDownloadLog("错误", "无法启动网络修复程序");
-                    return;
-                }
-
-                await process.WaitForExitAsync().ConfigureAwait(true);
-                if (process.ExitCode != 0)
-                {
-                    AppendRomDownloadLog("错误", "网络修复失败，请检查网卡状态或系统权限");
+                    AppendRomDownloadLog("错误", $"网络修复失败：{output.Trim()}");
                     return;
                 }
 
@@ -3697,10 +3626,6 @@ namespace WpfApp1
                 {
                     AppendRomDownloadLog("警告", $"DNS 已修改，但域名测试仍失败：{ex.Message}");
                 }
-            }
-            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-            {
-                AppendRomDownloadLog("警告", "用户取消了管理员权限授权，未修改 DNS");
             }
             catch (Exception ex)
             {
@@ -3833,7 +3758,7 @@ namespace WpfApp1
 
             try
             {
-                System.Windows.Clipboard.SetText(_lenovoQueryResolvedDownloadUrl);
+                WpfCompat.Clipboard.SetText(_lenovoQueryResolvedDownloadUrl);
                 AppendRomDownloadLog("成功", "联想下载链接已复制到剪贴板");
             }
             catch (Exception ex)
@@ -4228,24 +4153,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Visible;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = true;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             UpdateButtonStates("RomDownload");
 
@@ -4261,11 +4186,11 @@ namespace WpfApp1
             }
         }
 
-        private void RomDownloadSavePathTextBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        private void RomDownloadSavePathTextBox_MouseDoubleClick(object sender, TappedEventArgs e)
         {
             e.Handled = true;
 
-            using var dlg = new System.Windows.Forms.FolderBrowserDialog
+            using var dlg = new WpfCompat.FolderBrowserDialog
             {
                 Description = "请选择保存路径",
                 UseDescriptionForTitle = true,
@@ -4281,7 +4206,7 @@ namespace WpfApp1
             }
 
             var result = dlg.ShowDialog();
-            if (result == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
+            if (result == WpfCompat.DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
             {
                 RomDownloadSavePathTextBox.Text = dlg.SelectedPath;
             }
@@ -4340,7 +4265,7 @@ namespace WpfApp1
             if (_romExtractInProgress) return;
             _romExtractInProgress = true;
 
-            var button = sender as System.Windows.Controls.Button;
+            var button = sender as Avalonia.Controls.Button;
             if (button != null) button.IsEnabled = false;
 
             var startedAt = DateTime.Now;

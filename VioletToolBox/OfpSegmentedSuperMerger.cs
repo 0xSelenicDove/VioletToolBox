@@ -26,7 +26,6 @@ internal static class OfpSegmentedSuperMerger
     private const ushort FillChunk = 0xCAC2;
     private const ushort DontCareChunk = 0xCAC3;
     private const ushort Crc32Chunk = 0xCAC4;
-    private const uint FsctlSetSparse = 0x000900C4;
     private const int CopyBufferSize = 4 * 1024 * 1024;
 
     private static readonly Regex[] SegmentPatterns =
@@ -714,7 +713,7 @@ internal static class OfpSegmentedSuperMerger
 
         try
         {
-            var drive = new DriveInfo(root);
+            var drive = AppPaths.DriveFor(root);
             if (!drive.IsReady)
                 return;
             if (drive.DriveFormat.Equals("FAT32", StringComparison.OrdinalIgnoreCase) &&
@@ -738,17 +737,7 @@ internal static class OfpSegmentedSuperMerger
 
     private static bool TryEnableSparseFile(SafeFileHandle handle)
     {
-        if (!OperatingSystem.IsWindows())
-            return false;
-        return DeviceIoControl(
-            handle,
-            FsctlSetSparse,
-            IntPtr.Zero,
-            0,
-            IntPtr.Zero,
-            0,
-            out _,
-            IntPtr.Zero);
+        return true; // APFS leaves skipped ranges unallocated without being asked
     }
 
     private static void SeekForward(Stream stream, long bytes)
@@ -792,18 +781,6 @@ internal static class OfpSegmentedSuperMerger
         }
         return $"{value:0.##} {units[unit]}";
     }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DeviceIoControl(
-        SafeFileHandle device,
-        uint controlCode,
-        IntPtr inputBuffer,
-        uint inputBufferSize,
-        IntPtr outputBuffer,
-        uint outputBufferSize,
-        out uint bytesReturned,
-        IntPtr overlapped);
 
     private sealed record SegmentFile(int Index, string Path);
 

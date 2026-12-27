@@ -18,17 +18,9 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
 using SharpEDL;
 using SharpEDL.Auth;
 using SharpEDL.DataClass;
-using System.Management;
 using System.Xml.Linq;
 using AFlashTool.Modular.Super;
 using AFlashTool.Modular.Super.LpMake;
@@ -71,10 +63,10 @@ namespace WpfApp1
         private CancellationTokenSource? _edlNativeLogWriterCancellation;
         private Task? _edlNativeLogWriterTask;
         private readonly SemaphoreSlim _edlOperationLock = new(1, 1);
-        private System.Windows.Controls.Button? _edlOpDragButton;
-        private System.Windows.Controls.Button? _edlOpDragPendingButton;
-        private System.Windows.Point _edlOpDragStartMouse;
-        private System.Windows.Point _edlOpDragPendingStartMouse;
+        private Avalonia.Controls.Button? _edlOpDragButton;
+        private Avalonia.Controls.Button? _edlOpDragPendingButton;
+        private Avalonia.Point _edlOpDragStartMouse;
+        private Avalonia.Point _edlOpDragPendingStartMouse;
         private double _edlOpDragStartLeft;
         private double _edlOpDragStartTop;
         private bool _edlOpDragMoved;
@@ -98,7 +90,7 @@ namespace WpfApp1
 
         private static SolidColorBrush CreateEdlLogBrush(byte red, byte green, byte blue)
         {
-            var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(red, green, blue));
+            var brush = new SolidColorBrush(Avalonia.Media.Color.FromRgb(red, green, blue));
             brush.Freeze();
             return brush;
         }
@@ -133,7 +125,7 @@ namespace WpfApp1
                     paragraph.Inlines.Add(new Run(content[targetStart..(targetEnd + 1)])
                     {
                         Foreground = EdlLogActionBrush,
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     });
                     if (targetEnd + 1 < content.Length)
                         paragraph.Inlines.Add(new Run(content[(targetEnd + 1)..]) { Foreground = EdlLogBodyBrush });
@@ -149,7 +141,7 @@ namespace WpfApp1
                     paragraph.Inlines.Add(new Run(content[..(tagEnd + 1)])
                     {
                         Foreground = EdlLogActionBrush,
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     });
                     content = content[(tagEnd + 1)..];
                 }
@@ -157,12 +149,6 @@ namespace WpfApp1
 
             if (content.Length > 0)
                 paragraph.Inlines.Add(new Run(content) { Foreground = EdlLogBodyBrush });
-        }
-
-        protected override void OnInitialized(EventArgs e)
-        {
-            base.OnInitialized(e);
-            InitializeEdlEngine();
         }
 
         private void InitializeEdlEngine()
@@ -177,7 +163,7 @@ namespace WpfApp1
                     ColumnWidth = 10000,
                     ColumnGap = 0,
                     TextAlignment = TextAlignment.Left,
-                    FontWeight = FontWeights.Normal,
+                    FontWeight = FontWeight.Normal,
                     LineHeight = 19
                 };
             }
@@ -190,7 +176,7 @@ namespace WpfApp1
                 AppendEdlNativeLog,
                 checkedValue =>
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (EdlSendLoaderCheckBox != null)
                             EdlSendLoaderCheckBox.IsChecked = checkedValue;
@@ -213,7 +199,7 @@ namespace WpfApp1
         private void InitializeEdlNativeLog()
         {
             string logDir = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
+                AppPaths.Data,
                 "tmp",
                 "log");
             Directory.CreateDirectory(logDir);
@@ -355,8 +341,8 @@ namespace WpfApp1
             if (string.IsNullOrWhiteSpace(fileName))
                 return false;
             string name = Path.GetFileName(fileName);
-            return name.Equals("fh_loader.exe", StringComparison.OrdinalIgnoreCase)
-                || name.Equals("QSaharaServer.exe", StringComparison.OrdinalIgnoreCase);
+            return name.Equals("fh_loader", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("QSaharaServer", StringComparison.OrdinalIgnoreCase);
         }
 
         private void LoadEdlBuiltInLoaders()
@@ -383,7 +369,7 @@ namespace WpfApp1
         private void SetEdlCloudLoaderLoadingState(bool isLoading)
         {
             _edlCloudLoadersLoading = isLoading;
-            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            if (UiDispatcher.Current.HasShutdownStarted || UiDispatcher.Current.HasShutdownFinished)
                 return;
 
             void UpdateOverlay()
@@ -392,10 +378,10 @@ namespace WpfApp1
                 UpdateEdlPartitionOverlayState(operationRunning);
             }
 
-            if (Dispatcher.CheckAccess())
+            if (UiDispatcher.Current.CheckAccess())
                 UpdateOverlay();
             else
-                Dispatcher.BeginInvoke((Action)UpdateOverlay);
+                UiDispatcher.Current.BeginInvoke((Action)UpdateOverlay);
         }
 
         private void AddOrReplaceEdlBuiltInLoaderOption(EdlBuiltInLoaderOption option)
@@ -420,7 +406,7 @@ namespace WpfApp1
                 var options = await FetchEdlCloudLoaderOptionsAsync().ConfigureAwait(false);
                 if (options.Count == 0)
                 {
-                    await Dispatcher.InvokeAsync(() =>
+                    await UiDispatcher.Current.InvokeAsync(() =>
                     {
                         if (EdlBuiltInLoaderComboBox != null)
                         {
@@ -431,7 +417,7 @@ namespace WpfApp1
                     return;
                 }
 
-                await Dispatcher.InvokeAsync(() =>
+                await UiDispatcher.Current.InvokeAsync(() =>
                 {
                     string? selectedPath = (EdlBuiltInLoaderComboBox?.SelectedItem as EdlBuiltInLoaderOption)?.FilePath;
                     _edlBuiltInLoaderOptions.Clear();
@@ -462,7 +448,7 @@ namespace WpfApp1
             }
             catch
             {
-                await Dispatcher.InvokeAsync(() =>
+                await UiDispatcher.Current.InvokeAsync(() =>
                 {
                     if (EdlBuiltInLoaderComboBox != null)
                     {
@@ -1565,7 +1551,7 @@ namespace WpfApp1
                         item.IsSelected = false;
                 }
             }
-            EdlPartitionDataGrid?.Items.Refresh();
+            EdlPartitionDataGrid?.RefreshItems();
         }
 
         private void ApplyEdlFactoryResetOptionState()
@@ -1603,7 +1589,7 @@ namespace WpfApp1
                 }
             }
 
-            EdlPartitionDataGrid?.Items.Refresh();
+            EdlPartitionDataGrid?.RefreshItems();
         }
 
         private void EdlSkipDataCheckBox_Checked_Edl(object sender, RoutedEventArgs e) => ApplyEdlPartitionProtectionState();
@@ -1703,7 +1689,7 @@ namespace WpfApp1
                 }).ConfigureAwait(true);
 
                 LoadEdlPartitions(refreshedPartitions, false);
-                EdlPartitionDataGrid?.Items.Refresh();
+                EdlPartitionDataGrid?.RefreshItems();
                 LogEdlMessage("分区表流程读取结束...", null);
                 int parsedLunCount = refreshedPartitions
                     .Select(partition => partition.Lun)
@@ -1719,14 +1705,14 @@ namespace WpfApp1
             if (_edlEngine == null)
                 return;
 
-            using var dlg = new System.Windows.Forms.FolderBrowserDialog
+            using var dlg = new WpfCompat.FolderBrowserDialog
             {
                 Description = "选择GPT备份保存目录",
                 UseDescriptionForTitle = true,
                 ShowNewFolderButton = true
             };
             var result = dlg.ShowDialog();
-            if (result != System.Windows.Forms.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
+            if (result != WpfCompat.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
                 return;
 
             string backupDir = Path.Combine(
@@ -1775,14 +1761,14 @@ namespace WpfApp1
             if (_edlEngine == null)
                 return;
 
-            using var dlg = new System.Windows.Forms.FolderBrowserDialog
+            using var dlg = new WpfCompat.FolderBrowserDialog
             {
                 Description = "选择基带指纹备份保存目录",
                 UseDescriptionForTitle = true,
                 ShowNewFolderButton = true
             };
             var result = dlg.ShowDialog();
-            if (result != System.Windows.Forms.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
+            if (result != WpfCompat.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
                 return;
 
             string backupDir = Path.Combine(
@@ -1820,7 +1806,7 @@ namespace WpfApp1
                 if (autoReadPartitions != null)
                     LoadEdlPartitions(autoReadPartitions, false);
                 else
-                    EdlPartitionDataGrid?.Items.Refresh();
+                    EdlPartitionDataGrid?.RefreshItems();
             });
         }
 
@@ -1866,7 +1852,7 @@ namespace WpfApp1
                 if (autoReadPartitions != null)
                     LoadEdlPartitions(autoReadPartitions, false);
                 else
-                    EdlPartitionDataGrid?.Items.Refresh();
+                    EdlPartitionDataGrid?.RefreshItems();
             });
         }
 
@@ -1924,14 +1910,14 @@ namespace WpfApp1
 
         private void ShowEdlSlotManagementDialog()
         {
-            var dialog = new Window
+            var dialog = new WpfWindow
             {
                 Title = "槽位管理",
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 SizeToContent = SizeToContent.WidthAndHeight,
-                Background = System.Windows.Media.Brushes.White
+                Background = Avalonia.Media.Brushes.White
             };
 
             var root = new StackPanel
@@ -1944,14 +1930,14 @@ namespace WpfApp1
             {
                 Text = "设备启动槽位",
                 FontSize = 14,
-                FontWeight = FontWeights.Bold,
+                FontWeight = FontWeight.Bold,
                 Margin = new Thickness(0, 0, 0, 10)
             });
 
             var statusBorder = new Border
             {
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(247, 247, 249)),
-                BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(224, 224, 224)),
+                Background = new SolidColorBrush(Avalonia.Media.Color.FromRgb(247, 247, 249)),
+                BorderBrush = new SolidColorBrush(Avalonia.Media.Color.FromRgb(224, 224, 224)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 10, 14, 10),
                 Margin = new Thickness(0, 0, 0, 10)
@@ -1969,9 +1955,9 @@ namespace WpfApp1
             {
                 Text = "未读取",
                 FontSize = 20,
-                FontWeight = FontWeights.Bold,
-                Foreground = System.Windows.Media.Brushes.Gray,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                FontWeight = FontWeight.Bold,
+                Foreground = Avalonia.Media.Brushes.Gray,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center
             };
             Grid.SetColumn(currentSlotValue, 1);
@@ -1983,21 +1969,21 @@ namespace WpfApp1
             var operationStatus = new TextBlock
             {
                 Text = "请先读取设备当前槽位",
-                Foreground = System.Windows.Media.Brushes.DimGray,
+                Foreground = Avalonia.Media.Brushes.DimGray,
                 Margin = new Thickness(0, 0, 0, 8)
             };
             root.Children.Add(operationStatus);
 
-            var busyProgress = new System.Windows.Controls.ProgressBar
+            var busyProgress = new Avalonia.Controls.ProgressBar
             {
                 Height = 3,
                 IsIndeterminate = true,
-                Visibility = Visibility.Collapsed,
+                IsVisible = false,
                 Margin = new Thickness(0, 0, 0, 10)
             };
             root.Children.Add(busyProgress);
 
-            var readButton = new System.Windows.Controls.Button
+            var readButton = new Avalonia.Controls.Button
             {
                 Content = "读取当前槽位",
                 Height = 34,
@@ -2012,13 +1998,13 @@ namespace WpfApp1
             switchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             switchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
             switchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var switchToAButton = new System.Windows.Controls.Button
+            var switchToAButton = new Avalonia.Controls.Button
             {
                 Content = "切换至 A 槽位",
                 Height = 36,
                 IsEnabled = false
             };
-            var switchToBButton = new System.Windows.Controls.Button
+            var switchToBButton = new Avalonia.Controls.Button
             {
                 Content = "切换至 B 槽位",
                 Height = 36,
@@ -2032,17 +2018,17 @@ namespace WpfApp1
             root.Children.Add(new TextBlock
             {
                 Text = "切换操作会修改所有 LUN 的主 GPT，请确认引导与设备匹配。",
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 40, 40)),
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(210, 40, 40)),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 14)
             });
 
             var buttonPanel = new StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
             };
-            var closeButton = new System.Windows.Controls.Button
+            var closeButton = new Avalonia.Controls.Button
             {
                 Content = "关闭",
                 Width = 82,
@@ -2063,14 +2049,14 @@ namespace WpfApp1
                 switchToAButton.IsEnabled = !isBusy && currentSlot != null && currentSlot != "a";
                 switchToBButton.IsEnabled = !isBusy && currentSlot != null && currentSlot != "b";
                 closeButton.IsEnabled = !isBusy;
-                busyProgress.Visibility = isBusy ? Visibility.Visible : Visibility.Collapsed;
+                busyProgress.IsVisible = isBusy ? true : false;
             }
 
             void SetCurrentSlot(string slot)
             {
                 currentSlot = slot.ToLowerInvariant();
                 currentSlotValue.Text = currentSlot.ToUpperInvariant();
-                currentSlotValue.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(128, 0, 128));
+                currentSlotValue.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(128, 0, 128));
                 RefreshSlotControls();
             }
 
@@ -2078,22 +2064,22 @@ namespace WpfApp1
             {
                 isBusy = true;
                 operationStatus.Text = "正在读取当前槽位...";
-                operationStatus.Foreground = System.Windows.Media.Brushes.DimGray;
+                operationStatus.Foreground = Avalonia.Media.Brushes.DimGray;
                 RefreshSlotControls();
                 try
                 {
                     string slot = await ExecuteEdlSlotOperationAsync(engine => engine.ReadCurrentSlot()).ConfigureAwait(true);
                     SetCurrentSlot(slot);
                     operationStatus.Text = $"当前设备正在使用 {slot.ToUpperInvariant()} 槽位";
-                    operationStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 128, 0));
+                    operationStatus.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0, 128, 0));
                 }
                 catch (Exception ex)
                 {
                     currentSlot = null;
                     currentSlotValue.Text = "读取失败";
-                    currentSlotValue.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 40, 40));
+                    currentSlotValue.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(210, 40, 40));
                     operationStatus.Text = ex.Message;
-                    operationStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 40, 40));
+                    operationStatus.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(210, 40, 40));
                     LogEdlMessage(ex.Message, "error");
                 }
                 finally
@@ -2107,7 +2093,7 @@ namespace WpfApp1
             {
                 isBusy = true;
                 operationStatus.Text = $"正在切换至 {targetSlot.ToUpperInvariant()} 槽位...";
-                operationStatus.Foreground = System.Windows.Media.Brushes.DimGray;
+                operationStatus.Foreground = Avalonia.Media.Brushes.DimGray;
                 RefreshSlotControls();
                 try
                 {
@@ -2118,12 +2104,12 @@ namespace WpfApp1
                     }).ConfigureAwait(true);
                     SetCurrentSlot(switchedSlot);
                     operationStatus.Text = $"槽位切换完成，当前为 {switchedSlot.ToUpperInvariant()} 槽位";
-                    operationStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 128, 0));
+                    operationStatus.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0, 128, 0));
                 }
                 catch (Exception ex)
                 {
                     operationStatus.Text = ex.Message;
-                    operationStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 40, 40));
+                    operationStatus.Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(210, 40, 40));
                     LogEdlMessage(ex.Message, "error");
                 }
                 finally
@@ -2190,7 +2176,7 @@ namespace WpfApp1
                 return;
             if (_edlPartitions.Count == 0)
             {
-                System.Windows.MessageBox.Show("请先读取分区表。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("请先读取分区表。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -2201,7 +2187,7 @@ namespace WpfApp1
                 .ToList();
             if (availableLuns.Count == 0)
             {
-                System.Windows.MessageBox.Show("当前分区表中未识别到 LUN。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("当前分区表中未识别到 LUN。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -2235,11 +2221,11 @@ namespace WpfApp1
                     _edlEngine.DoFormatLuns(knownPartitions, targetLuns);
                 }).ConfigureAwait(true);
 
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     foreach (var item in _edlPartitions.Where(p => targetLuns.Contains(p.Lun)).ToList())
                         _edlPartitions.Remove(item);
-                    EdlPartitionDataGrid?.Items.Refresh();
+                    EdlPartitionDataGrid?.RefreshItems();
                 });
             });
         }
@@ -2247,14 +2233,14 @@ namespace WpfApp1
         private List<int>? ShowEdlFormatLunDialog(IList<int> availableLuns)
         {
             var selectedLuns = new List<int>();
-            var dialog = new Window
+            var dialog = new WpfWindow
             {
                 Title = "格式化LUN",
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 SizeToContent = SizeToContent.WidthAndHeight,
-                Background = System.Windows.Media.Brushes.White
+                Background = Avalonia.Media.Brushes.White
             };
 
             var root = new StackPanel
@@ -2266,23 +2252,23 @@ namespace WpfApp1
             root.Children.Add(new TextBlock
             {
                 Text = "此操作将清零所选 LUN 内所有分区的头部，并擦除主、备 GPT。此操作为高危操作，请提前备份重要分区！",
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 40, 40)),
-                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(210, 40, 40)),
+                FontWeight = FontWeight.Bold,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 12)
             });
 
             var checkPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-            var boxes = new List<System.Windows.Controls.CheckBox>();
+            var boxes = new List<Avalonia.Controls.CheckBox>();
             foreach (int lun in availableLuns)
             {
-                var box = new System.Windows.Controls.CheckBox
+                var box = new Avalonia.Controls.CheckBox
                 {
                     Content = $"LUN{lun}",
                     Tag = lun,
                     IsChecked = true,
                     Margin = new Thickness(0, 4, 0, 4),
-                    FontWeight = FontWeights.Bold
+                    FontWeight = FontWeight.Bold
                 };
                 boxes.Add(box);
                 checkPanel.Children.Add(box);
@@ -2291,11 +2277,11 @@ namespace WpfApp1
 
             var buttonPanel = new StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
             };
 
-            var okButton = new System.Windows.Controls.Button
+            var okButton = new Avalonia.Controls.Button
             {
                 Content = "确认",
                 Width = 82,
@@ -2312,7 +2298,7 @@ namespace WpfApp1
                     .ToList();
                 if (chosen.Count == 0)
                 {
-                    System.Windows.MessageBox.Show(dialog, "请至少选择一个 LUN。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                    WpfCompat.MessageBox.Show(dialog, "请至少选择一个 LUN。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
 
@@ -2320,7 +2306,7 @@ namespace WpfApp1
                 dialog.DialogResult = true;
             };
 
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 82,
@@ -2337,21 +2323,21 @@ namespace WpfApp1
             return dialog.ShowDialog() == true ? selectedLuns : null;
         }
 
-        private static double GetSafeCanvasLeft(UIElement element)
+        private static double GetSafeCanvasLeft(Control element)
         {
             double v = Canvas.GetLeft(element);
             return double.IsNaN(v) ? 0 : v;
         }
 
-        private static double GetSafeCanvasTop(UIElement element)
+        private static double GetSafeCanvasTop(Control element)
         {
             double v = Canvas.GetTop(element);
             return double.IsNaN(v) ? 0 : v;
         }
 
-        private void EdlDraggableButton_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void EdlDraggableButton_PreviewMouseLeftButtonDown(object sender, Avalonia.Input.PointerEventArgs e)
         {
-            if (sender is not System.Windows.Controls.Button button)
+            if (sender is not Avalonia.Controls.Button button)
                 return;
             if (EdlOperationButtonsCanvas == null)
                 return;
@@ -2384,21 +2370,18 @@ namespace WpfApp1
             _edlOpDragStartLeft = GetSafeCanvasLeft(_edlOpDragButton);
             _edlOpDragStartTop = GetSafeCanvasTop(_edlOpDragButton);
             _edlOpDragMoved = false;
-            _edlOpDragButton.CaptureMouse();
         }
 
-        private void EdlDraggableButton_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        private void EdlDraggableButton_PreviewMouseMove(object sender, Avalonia.Input.PointerEventArgs e)
         {
             if (_edlOpDragButton == null)
                 return;
             if (EdlOperationButtonsCanvas == null)
                 return;
-            if (!_edlOpDragButton.IsMouseCaptured)
-                return;
-            if (e.LeftButton != MouseButtonState.Pressed)
+            if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
                 return;
 
-            System.Windows.Point pos = e.GetPosition(EdlOperationButtonsCanvas);
+            Avalonia.Point pos = e.GetPosition(EdlOperationButtonsCanvas);
             double dx = pos.X - _edlOpDragStartMouse.X;
             double dy = pos.Y - _edlOpDragStartMouse.Y;
 
@@ -2415,10 +2398,10 @@ namespace WpfApp1
             newLeft = Math.Max(0, newLeft);
             newTop = Math.Max(0, newTop);
 
-            double canvasWidth = EdlOperationButtonsCanvas.ActualWidth;
-            double canvasHeight = EdlOperationButtonsCanvas.ActualHeight;
-            double buttonWidth = _edlOpDragButton.ActualWidth > 0 ? _edlOpDragButton.ActualWidth : _edlOpDragButton.Width;
-            double buttonHeight = _edlOpDragButton.ActualHeight > 0 ? _edlOpDragButton.ActualHeight : _edlOpDragButton.Height;
+            double canvasWidth = EdlOperationButtonsCanvas.Bounds.Width;
+            double canvasHeight = EdlOperationButtonsCanvas.Bounds.Height;
+            double buttonWidth = _edlOpDragButton.Bounds.Width > 0 ? _edlOpDragButton.Bounds.Width : _edlOpDragButton.Width;
+            double buttonHeight = _edlOpDragButton.Bounds.Height > 0 ? _edlOpDragButton.Bounds.Height : _edlOpDragButton.Height;
 
             if (canvasWidth > 0 && buttonWidth > 0)
                 newLeft = Math.Min(canvasWidth - buttonWidth, newLeft);
@@ -2430,16 +2413,13 @@ namespace WpfApp1
             e.Handled = true;
         }
 
-        private void EdlDraggableButton_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void EdlDraggableButton_PreviewMouseLeftButtonUp(object sender, Avalonia.Input.PointerEventArgs e)
         {
             _edlOpDragHoldTimer?.Stop();
             _edlOpDragPendingButton = null;
 
             if (_edlOpDragButton == null)
                 return;
-
-            if (_edlOpDragButton.IsMouseCaptured)
-                _edlOpDragButton.ReleaseMouseCapture();
 
             if (_edlOpDragMoved)
                 e.Handled = true;
@@ -2513,28 +2493,28 @@ namespace WpfApp1
             EdlPartitionSearchComboBox.Focus();
         }
 
-        private void EdlPartitionSearchComboBox_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+        private void EdlPartitionSearchComboBox_KeyUp(object sender, Avalonia.Input.KeyEventArgs e)
         {
-            if (sender is not System.Windows.Controls.ComboBox comboBox)
+            if (sender is not Avalonia.Controls.ComboBox comboBox)
                 return;
 
-            if (e.Key is System.Windows.Input.Key.Up
-                or System.Windows.Input.Key.Down
-                or System.Windows.Input.Key.Left
-                or System.Windows.Input.Key.Right
-                or System.Windows.Input.Key.Enter
-                or System.Windows.Input.Key.Tab
-                or System.Windows.Input.Key.LeftShift
-                or System.Windows.Input.Key.RightShift
-                or System.Windows.Input.Key.LeftCtrl
-                or System.Windows.Input.Key.RightCtrl
-                or System.Windows.Input.Key.LeftAlt
-                or System.Windows.Input.Key.RightAlt)
+            if (e.Key is Avalonia.Input.Key.Up
+                or Avalonia.Input.Key.Down
+                or Avalonia.Input.Key.Left
+                or Avalonia.Input.Key.Right
+                or Avalonia.Input.Key.Enter
+                or Avalonia.Input.Key.Tab
+                or Avalonia.Input.Key.LeftShift
+                or Avalonia.Input.Key.RightShift
+                or Avalonia.Input.Key.LeftCtrl
+                or Avalonia.Input.Key.RightCtrl
+                or Avalonia.Input.Key.LeftAlt
+                or Avalonia.Input.Key.RightAlt)
             {
                 return;
             }
 
-            if (e.Key == System.Windows.Input.Key.Escape)
+            if (e.Key == Avalonia.Input.Key.Escape)
             {
                 comboBox.IsDropDownOpen = false;
                 return;
@@ -2543,7 +2523,7 @@ namespace WpfApp1
             var editableTextBox = GetEditableComboBoxTextBox(comboBox);
             string typedText = editableTextBox?.Text ?? comboBox.Text ?? "";
             int caretIndex = editableTextBox?.CaretIndex ?? typedText.Length;
-            int selectionLength = editableTextBox?.SelectionLength ?? 0;
+            int selectionLength = (editableTextBox == null ? 0 : editableTextBox.SelectionLength());
             string searchText = typedText.Trim();
             if (string.Equals(typedText, _edlPartitionSearchLastQuery, StringComparison.Ordinal))
                 return;
@@ -2580,19 +2560,19 @@ namespace WpfApp1
             RestoreEdlPartitionSearchText(comboBox, typedText, caretIndex, selectionLength);
         }
 
-        private void EdlPartitionSearchComboBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        private void EdlPartitionSearchComboBox_PreviewTextInput(object sender, TextInputEventArgs e)
         {
         }
 
         private void EdlPartitionSearchComboBox_DropDownOpened(object sender, EventArgs e)
         {
-            if (sender is not System.Windows.Controls.ComboBox comboBox)
+            if (sender is not Avalonia.Controls.ComboBox comboBox)
                 return;
 
             var editableTextBox = GetEditableComboBoxTextBox(comboBox);
             string typedText = editableTextBox?.Text ?? comboBox.Text ?? "";
             int caretIndex = editableTextBox?.CaretIndex ?? typedText.Length;
-            int selectionLength = editableTextBox?.SelectionLength ?? 0;
+            int selectionLength = (editableTextBox == null ? 0 : editableTextBox.SelectionLength());
 
             _edlSearchSuppressSelectionChanged = true;
             try
@@ -2611,7 +2591,7 @@ namespace WpfApp1
         {
             if (_edlSearchSuppressSelectionChanged)
                 return;
-            if (sender is not System.Windows.Controls.ComboBox comboBox)
+            if (sender is not Avalonia.Controls.ComboBox comboBox)
                 return;
             if (comboBox.SelectedItem is not EdlPartitionSearchOption selected)
                 return;
@@ -2642,19 +2622,19 @@ namespace WpfApp1
             }
         }
 
-        private static System.Windows.Controls.TextBox? GetEditableComboBoxTextBox(System.Windows.Controls.ComboBox comboBox)
+        private static Avalonia.Controls.TextBox? GetEditableComboBoxTextBox(Avalonia.Controls.ComboBox comboBox)
         {
             comboBox.ApplyTemplate();
-            return comboBox.Template.FindName("PART_EditableTextBox", comboBox) as System.Windows.Controls.TextBox;
+            return comboBox.GetVisualDescendants().OfType<Avalonia.Controls.TextBox>().FirstOrDefault();
         }
 
         private static void RestoreEdlPartitionSearchText(
-            System.Windows.Controls.ComboBox comboBox,
+            Avalonia.Controls.ComboBox comboBox,
             string text,
             int caretIndex,
             int selectionLength)
         {
-            comboBox.Dispatcher.BeginInvoke(new Action(() =>
+            UiDispatcher.Current.BeginInvoke(new Action(() =>
             {
                 var textBox = GetEditableComboBoxTextBox(comboBox);
                 if (textBox == null)
@@ -2669,14 +2649,14 @@ namespace WpfApp1
 
                 int safeCaretIndex = Math.Clamp(caretIndex, 0, textBox.Text.Length);
                 int safeSelectionLength = Math.Clamp(selectionLength, 0, textBox.Text.Length - safeCaretIndex);
-                if (textBox.SelectionStart != safeCaretIndex || textBox.SelectionLength != safeSelectionLength)
+                if (textBox.SelectionStart != safeCaretIndex || textBox.SelectionLength() != safeSelectionLength)
                     textBox.Select(safeCaretIndex, safeSelectionLength);
-            }), System.Windows.Threading.DispatcherPriority.Background);
+            }), Avalonia.Threading.DispatcherPriority.Background);
         }
 
         private void LogEdlMessage(string message, string? level)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (EdlLogTextBox == null)
                     return;
@@ -2761,7 +2741,7 @@ namespace WpfApp1
                 ColumnWidth = 10000,
                 ColumnGap = 0,
                 TextAlignment = TextAlignment.Left,
-                FontWeight = FontWeights.Normal,
+                FontWeight = FontWeight.Normal,
                 LineHeight = 19
             };
             if (EdlLogTextBox != null)
@@ -2781,7 +2761,7 @@ namespace WpfApp1
             title.Inlines.Add(new Run("设备版本信息")
             {
                 Foreground = EdlLogActionBrush,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeight.SemiBold
             });
             document.Blocks.Add(title);
 
@@ -2795,14 +2775,14 @@ namespace WpfApp1
                 device.Inlines.Add(new Run(deviceSummary)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
                 document.Blocks.Add(device);
             }
 
             var panel = new StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Vertical
+                Orientation = Avalonia.Layout.Orientation.Vertical
             };
             var container = new BlockUIContainer(
                 new Border
@@ -2846,7 +2826,7 @@ namespace WpfApp1
                 Margin = new Thickness(4, 4, 6, 4),
                 FontSize = 11,
                 Foreground = EdlLogSecondaryBrush,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 VerticalAlignment = VerticalAlignment.Top
             };
             Grid.SetColumn(labelText, 0);
@@ -2888,7 +2868,7 @@ namespace WpfApp1
             paragraph.Inlines.Add(new Run("读取完成")
             {
                 Foreground = EdlLogSuccessBrush,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeight.SemiBold
             });
             document.Blocks.Add(paragraph);
             _edlVersionInfoPanel = null;
@@ -2930,7 +2910,7 @@ namespace WpfApp1
             _edlPendingFlashParagraph.Inlines.Add(new Run(ok ? "OK" : "Error")
             {
                 Foreground = ok ? EdlLogSuccessBrush : EdlLogErrorBrush,
-                FontWeight = FontWeights.Bold
+                FontWeight = FontWeight.Bold
             });
             _edlPendingFlashParagraph = null;
             _edlPendingFlashUsesArrowFormat = false;
@@ -2959,7 +2939,7 @@ namespace WpfApp1
             if (_edlPendingPortProbeParagraph == null)
                 return;
 
-            System.Windows.Media.Brush brush = protocol.Equals("Error", StringComparison.OrdinalIgnoreCase)
+            Avalonia.Media.IBrush brush = protocol.Equals("Error", StringComparison.OrdinalIgnoreCase)
                 ? EdlLogErrorBrush
                 : protocol.Equals("Unknown", StringComparison.OrdinalIgnoreCase)
                     ? EdlLogWarningBrush
@@ -2967,7 +2947,7 @@ namespace WpfApp1
             _edlPendingPortProbeParagraph.Inlines.Add(new Run(protocol)
             {
                 Foreground = brush,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeight.SemiBold
             });
             _edlPendingPortProbeParagraph = null;
         }
@@ -3069,7 +3049,7 @@ namespace WpfApp1
             if (s.StartsWith("使用 QSaharaServer ", StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            if (s.Contains("QSaharaServer.exe", StringComparison.OrdinalIgnoreCase) || s.Contains("fh_loader.exe", StringComparison.OrdinalIgnoreCase))
+            if (s.Contains("QSaharaServer", StringComparison.OrdinalIgnoreCase) || s.Contains("fh_loader", StringComparison.OrdinalIgnoreCase))
                 return true;
 
             if (s.StartsWith("************************************************", StringComparison.OrdinalIgnoreCase))
@@ -3211,7 +3191,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run("[Done] ")
                 {
                     Foreground = EdlLogSuccessBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
             else if (isWarn)
@@ -3219,7 +3199,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run("[Warn] ")
                 {
                     Foreground = EdlLogWarningBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
 
@@ -3242,7 +3222,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(rawProgramSelection.Groups[2].Value)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
                 p.Inlines.Add(new Run(rawProgramSelection.Groups[3].Value) { Foreground = EdlLogBodyBrush });
             }
@@ -3252,13 +3232,13 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(rawProgramFile.Groups[2].Value)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
                 p.Inlines.Add(new Run(rawProgramFile.Groups[3].Value) { Foreground = EdlLogBodyBrush });
                 p.Inlines.Add(new Run(rawProgramFile.Groups[4].Value)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
             else if (rawProgramPatch.Success)
@@ -3267,7 +3247,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(rawProgramPatch.Groups[2].Value)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
             else if (normalized.StartsWith("设备连接：", StringComparison.OrdinalIgnoreCase))
@@ -3277,7 +3257,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(mode)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
             else if (normalized.StartsWith("LUN数量:", StringComparison.OrdinalIgnoreCase)
@@ -3291,7 +3271,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(value)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
             else if (normalized.StartsWith("使用端口 ", StringComparison.OrdinalIgnoreCase))
@@ -3301,7 +3281,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(normalized[prefix.Length..])
                 {
                     Foreground = EdlLogInfoBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
             else if (Regex.Match(
@@ -3317,13 +3297,13 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(targetSlot)
                 {
                     Foreground = EdlLogActionBrush,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
                 p.Inlines.Add(new Run(")... ") { Foreground = EdlLogBodyBrush });
                 p.Inlines.Add(new Run(status)
                 {
                     Foreground = status.Equals("OK", StringComparison.OrdinalIgnoreCase) ? EdlLogSuccessBrush : EdlLogErrorBrush,
-                    FontWeight = FontWeights.Bold
+                    FontWeight = FontWeight.Bold
                 });
             }
             else if (Regex.Match(
@@ -3339,7 +3319,7 @@ namespace WpfApp1
                 p.Inlines.Add(new Run(status)
                 {
                     Foreground = ok ? EdlLogSuccessBrush : EdlLogErrorBrush,
-                    FontWeight = FontWeights.Bold
+                    FontWeight = FontWeight.Bold
                 });
             }
             else
@@ -3351,7 +3331,7 @@ namespace WpfApp1
                     p.Inlines.Add(new Run(m.Groups[3].Value)
                     {
                         Foreground = m.Groups[3].Value == "已连接" ? EdlLogSuccessBrush : EdlLogErrorBrush,
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     });
                 }
                 else if (isError)
@@ -3367,7 +3347,7 @@ namespace WpfApp1
                     p.Inlines.Add(new Run(normalized)
                     {
                         Foreground = EdlLogSuccessBrush,
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     });
                 }
                 else if (isInfo)
@@ -3375,7 +3355,7 @@ namespace WpfApp1
                     p.Inlines.Add(new Run(normalized)
                     {
                         Foreground = EdlLogInfoBrush,
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     });
                 }
                 else
@@ -3449,7 +3429,7 @@ namespace WpfApp1
             if (_edlProgressUpdateQueued)
                 return;
             _edlProgressUpdateQueued = true;
-            Dispatcher.BeginInvoke(() =>
+            UiDispatcher.Current.BeginInvoke(() =>
             {
                 _edlProgressUpdateQueued = false;
                 if (EdlProgressBar == null)
@@ -3465,7 +3445,7 @@ namespace WpfApp1
             if (_edlSpeedUpdateQueued)
                 return;
             _edlSpeedUpdateQueued = true;
-            Dispatcher.BeginInvoke(() =>
+            UiDispatcher.Current.BeginInvoke(() =>
             {
                 _edlSpeedUpdateQueued = false;
                 UpdateEdlProgressText();
@@ -3478,7 +3458,7 @@ namespace WpfApp1
             if (_edlPartitionUpdateQueued)
                 return;
             _edlPartitionUpdateQueued = true;
-            Dispatcher.BeginInvoke(() =>
+            UiDispatcher.Current.BeginInvoke(() =>
             {
                 _edlPartitionUpdateQueued = false;
                 UpdateEdlProgressText();
@@ -3495,13 +3475,13 @@ namespace WpfApp1
 
         private void UpdateEdlPortLabel(string? portName)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (EdlPortComboBox == null)
                     return;
                 if (!string.IsNullOrWhiteSpace(portName))
                 {
-                    var items = EdlPortComboBox.ItemsSource as IEnumerable<string>;
+                    var items = EdlPortComboBox.SourceItems() as IEnumerable<string>;
                     if (items == null || !items.Contains(portName, StringComparer.OrdinalIgnoreCase))
                     {
                         var list = BuildEdlPortOptions();
@@ -3784,7 +3764,7 @@ namespace WpfApp1
                         }
                     }
                     ApplyEdlPartitionProtectionState();
-                    EdlPartitionDataGrid.Items.Refresh();
+                    EdlPartitionDataGrid.RefreshItems();
                 }
                 else
                 {
@@ -3798,7 +3778,7 @@ namespace WpfApp1
         }
         private void EdlLoaderBrowseButton_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog
+            var dlg = new WpfCompat.OpenFileDialog
             {
                 Filter = "Programmer (*.mbn;*.elf;*.melf;*.xml)|*.mbn;*.elf;*.melf;*.xml|All files (*.*)|*.*",
                 Title = "选择引导文件"
@@ -3871,7 +3851,7 @@ namespace WpfApp1
                 UpdateEdlSpeedText(null);
                 UpdateEdlProgress(0);
                 UpdateEdlCurrentPartitionText(null);
-                await Dispatcher.Yield(DispatcherPriority.Render);
+                await UiDispatcher.Yield(DispatcherPriority.Render);
                 await action().ConfigureAwait(true);
                 _edlEngine?.ThrowIfStopRequested();
             }
@@ -3978,7 +3958,7 @@ namespace WpfApp1
             if (!enabled)
                 _edlEngine?.BeginOperation();
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (EdlReadGptButton != null) EdlReadGptButton.IsEnabled = enabled;
                 if (EdlReadPartButton != null) EdlReadPartButton.IsEnabled = enabled;
@@ -4016,17 +3996,15 @@ namespace WpfApp1
             {
                 EdlPartitionContentGrid.Opacity = showOverlay ? 0.68 : 1;
                 EdlPartitionContentGrid.Effect = showOverlay
-                    ? new System.Windows.Media.Effects.BlurEffect
+                    ? new Avalonia.Media.BlurEffect
                     {
                         Radius = 4,
-                        KernelType = System.Windows.Media.Effects.KernelType.Gaussian,
-                        RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
                     }
                     : null;
             }
 
             if (EdlStopOperationOverlay != null)
-                EdlStopOperationOverlay.Visibility = showOverlay ? Visibility.Visible : Visibility.Collapsed;
+                EdlStopOperationOverlay.IsVisible = showOverlay ? true : false;
             if (EdlOperationOverlayText != null)
             {
                 EdlOperationOverlayText.Text = operationRunning
@@ -4035,7 +4013,7 @@ namespace WpfApp1
             }
             if (EdlStopOperationButton != null)
             {
-                EdlStopOperationButton.Visibility = operationRunning ? Visibility.Visible : Visibility.Collapsed;
+                EdlStopOperationButton.IsVisible = operationRunning ? true : false;
                 EdlStopOperationButton.IsEnabled = operationRunning;
                 EdlStopOperationButton.Content = "停止操作";
             }
@@ -4061,7 +4039,7 @@ namespace WpfApp1
             bool protectData = EdlSkipDataCheckBox?.IsChecked == true;
             foreach (var item in _edlPartitions)
                 item.IsSelected = (protect && item.IsBasebandPartition) || (protectData && item.IsDataPartition) ? false : selected;
-            EdlPartitionDataGrid.Items.Refresh();
+            EdlPartitionDataGrid.RefreshItems();
         }
 
         private void EdlToggleSelectAllCheckBox_Click(object sender, RoutedEventArgs e)
@@ -4085,18 +4063,14 @@ namespace WpfApp1
                 foreach (var item in _edlPartitions.Where(p => p.IsDataPartition))
                     item.IsSelected = false;
             }
-            EdlPartitionDataGrid.Items.Refresh();
+            EdlPartitionDataGrid.RefreshItems();
         }
 
         private void EdlDevMgrButton_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "devmgmt.msc",
-                    UseShellExecute = true
-                });
+                MacShell.OpenUsbDeviceList();
             }
             catch (Exception ex)
             {
@@ -4124,7 +4098,7 @@ namespace WpfApp1
                 // 执行重启到系统的逻辑
                 if (_edlEngine == null || _edlEngine.FirehoseServer == null)
                 {
-                    System.Windows.MessageBox.Show("请先连接设备并执行一次操作。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                    WpfCompat.MessageBox.Show("请先连接设备并执行一次操作。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                     // 重置选择
                     EdlResetComboBox.SelectedIndex = -1;
                     return;
@@ -4191,11 +4165,11 @@ namespace WpfApp1
             // 其他选项的逻辑稍后添加
 
             // 重置 ComboBox 到默认显示状态
-            Dispatcher.BeginInvoke(new Action(() =>
+            UiDispatcher.Current.BeginInvoke(new Action(() =>
             {
                 if (EdlResetComboBox != null)
                     EdlResetComboBox.SelectedIndex = -1;
-            }), System.Windows.Threading.DispatcherPriority.Background);
+            }), Avalonia.Threading.DispatcherPriority.Background);
         }
 
         private void RunEdlResetAction(Func<Task> action)
@@ -4215,11 +4189,11 @@ namespace WpfApp1
 
         private void ResetEdlSendLoaderCheckBox()
         {
-            Dispatcher.BeginInvoke(new Action(() =>
+            UiDispatcher.Current.BeginInvoke(new Action(() =>
             {
                 if (EdlSendLoaderCheckBox != null)
                     EdlSendLoaderCheckBox.IsChecked = true;
-            }), System.Windows.Threading.DispatcherPriority.Background);
+            }), Avalonia.Threading.DispatcherPriority.Background);
         }
 
         private void ExecuteRebootWithMiscPatch(
@@ -4232,14 +4206,14 @@ namespace WpfApp1
             if (_edlEngine == null)
                 throw new Exception("未初始化 EDL 引擎");
 
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string baseDir = AppPaths.Data;
             string patchPath = Path.Combine(baseDir, "tmp", patchFileName);
             if (!File.Exists(patchPath))
                 throw new Exception("未找到补丁文件: " + patchPath);
 
             string loaderPath = "";
             bool sendLoader = false;
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 loaderPath = EdlLoaderTextBox?.Text ?? "";
                 sendLoader = EdlSendLoaderCheckBox?.IsChecked == true;
@@ -4295,15 +4269,15 @@ namespace WpfApp1
             string? portName = RunChkdevQcedl();
             if (string.IsNullOrEmpty(portName))
                 throw new Exception("没有设备连接");
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string baseDir = AppPaths.Data;
             string tmpDir = Path.Combine(baseDir, "tmp");
             Directory.CreateDirectory(tmpDir);
             string tmpPath = Path.Combine(tmpDir, "tmp.xml");
             File.WriteAllText(tmpPath, "<?xml version=\"1.0\" ?><data><power value=\"reset_to_edl\" /></data>");
 
-            string exePath = Path.Combine(baseDir, "fh_loader.exe");
+            string exePath = MacTools.Find("fh_loader");
             if (!File.Exists(exePath))
-                throw new Exception("未找到 fh_loader.exe，请确认程序目录");
+                throw new Exception("未找到 fh_loader，请确认程序目录");
             string portArg = portName.StartsWith(@"\\.\", StringComparison.OrdinalIgnoreCase)
                 ? portName
                 : @"\\.\\" + portName;
@@ -4347,9 +4321,17 @@ namespace WpfApp1
 
         private string? RunChkdevQcedl()
         {
+            string? port = SelectQcedlPort();
+            if (port != null)
+                throw new PlatformNotSupportedException(EdlUsb.UnsupportedNotice);
+            return null;
+        }
+
+        private string? SelectQcedlPort()
+        {
             string? manualPort = null;
             if (EdlPortComboBox != null)
-                Dispatcher.Invoke(() => manualPort = EdlPortComboBox.Text?.Trim());
+                UiDispatcher.Current.Invoke(() => manualPort = EdlPortComboBox.Text?.Trim());
             var ports = FindQcedlPorts();
             if (!string.IsNullOrWhiteSpace(manualPort))
             {
@@ -4399,84 +4381,8 @@ namespace WpfApp1
             lock (EdlPortEnumerationSync)
             {
                 var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                try
-                {
-                    using var searcher = new ManagementObjectSearcher(
-                        "SELECT Name, PNPDeviceID FROM Win32_PnPEntity WHERE Name LIKE '%(COM%'");
-                    foreach (var item in searcher.Get())
-                    {
-                        string? name = item["Name"]?.ToString();
-                        string? pnpId = item["PNPDeviceID"]?.ToString();
-                        if (string.IsNullOrWhiteSpace(name))
-                            continue;
-
-                        bool nameMatch = name.Contains(
-                                             "Qualcomm HS-USB QDLoader 9008",
-                                             StringComparison.OrdinalIgnoreCase)
-                                         || name.Contains(
-                                             "Quectel QDLoader 9008",
-                                             StringComparison.OrdinalIgnoreCase);
-                        bool vidPidMatch = !string.IsNullOrWhiteSpace(pnpId)
-                            && Regex.IsMatch(
-                                pnpId,
-                                @"VID_05C6&PID_9008",
-                                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-                        if (!nameMatch && !vidPidMatch)
-                            continue;
-
-                        Match comMatch = Regex.Match(name, @"\(COM\s*(\d+)\)", RegexOptions.IgnoreCase);
-                        if (!comMatch.Success)
-                            continue;
-
-                        string portName = "COM" + comMatch.Groups[1].Value;
-                        found[portName] = name.Trim();
-                    }
-                }
-                catch
-                {
-                    // Setup may enumerate the port before WMI refreshes. The registry
-                    // fallback below is still constrained by the currently present COM list.
-                }
-
-                try
-                {
-                    var presentPorts = new HashSet<string>(
-                        SerialPort.GetPortNames().Select(NormalizeEdlPortNameForLog),
-                        StringComparer.OrdinalIgnoreCase);
-                    using Microsoft.Win32.RegistryKey? usbRoot = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
-                        @"SYSTEM\CurrentControlSet\Enum\USB",
-                        writable: false);
-                    if (usbRoot != null)
-                    {
-                        foreach (string hardwareId in usbRoot.GetSubKeyNames())
-                        {
-                            if (!hardwareId.Contains("VID_05C6&PID_9008", StringComparison.OrdinalIgnoreCase))
-                                continue;
-
-                            using Microsoft.Win32.RegistryKey? hardwareKey = usbRoot.OpenSubKey(hardwareId, writable: false);
-                            if (hardwareKey == null)
-                                continue;
-
-                            foreach (string instanceName in hardwareKey.GetSubKeyNames())
-                            {
-                                using Microsoft.Win32.RegistryKey? instanceKey = hardwareKey.OpenSubKey(instanceName, writable: false);
-                                using Microsoft.Win32.RegistryKey? parametersKey = instanceKey?.OpenSubKey("Device Parameters", writable: false);
-                                string portName = NormalizeEdlPortNameForLog(parametersKey?.GetValue("PortName")?.ToString());
-                                if (string.IsNullOrWhiteSpace(portName) || !presentPorts.Contains(portName))
-                                    continue;
-
-                                string displayName = instanceKey?.GetValue("FriendlyName")?.ToString()?.Trim()
-                                    ?? $"Qualcomm HS-USB QDLoader 9008 ({portName})";
-                                found.TryAdd(portName, displayName);
-                            }
-                        }
-                    }
-                }
-                catch
-                {
-                    // WMI remains the primary source. Registry access is only a
-                    // deterministic fallback for a currently present Qualcomm port.
-                }
+                foreach ((string id, string name) in EdlUsb.FindDevices())
+                    found[id] = name;
 
                 return found
                     .Select(item => (PortName: item.Key, DisplayName: item.Value))
@@ -4573,7 +4479,7 @@ namespace WpfApp1
                     $"__EDL_PORT_CONNECT_BEGIN__|{EdlPortComboBox?.Text ?? "COM"}",
                     null);
                 UpdateEdlSpeedText($"正在连接{EdlPortComboBox?.Text ?? "串口"}...");
-                await Dispatcher.Yield(DispatcherPriority.Render);
+                await UiDispatcher.Yield(DispatcherPriority.Render);
                 bool skipLoaderResolveForOpenFirehose = !sendLoader && _edlEngine.HasOpenFirehoseSession;
                 string resolvedLoaderPath = skipLoaderResolveForOpenFirehose
                     ? loaderPath
@@ -4589,11 +4495,11 @@ namespace WpfApp1
                         sendLoader,
                         manualAuth,
                         _edlResolvedOplusLoaderPackage);
-                    Dispatcher.Invoke(() => _edlPartitions.Clear());
+                    UiDispatcher.Current.Invoke(() => _edlPartitions.Clear());
                     return _edlEngine.ReadGptPartitionsFromDevice(rawProgramLuns);
                 }).ConfigureAwait(true);
                 await Task.Delay(50).ConfigureAwait(true);
-                Dispatcher.Invoke(() => LoadEdlPartitions(parts, false));
+                UiDispatcher.Current.Invoke(() => LoadEdlPartitions(parts, false));
                 LogEdlMessage("分区表流程读取结束...", null);
                 int parsedLunCount = parts
                     .Select(partition => partition.Lun)
@@ -4611,17 +4517,17 @@ namespace WpfApp1
                 return;
             if (_edlPartitions.Count == 0)
             {
-                System.Windows.MessageBox.Show("请先读取分区表。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("请先读取分区表。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            using var dlg = new System.Windows.Forms.FolderBrowserDialog
+            using var dlg = new WpfCompat.FolderBrowserDialog
             {
                 Description = "选择分区导出目录",
                 UseDescriptionForTitle = true,
                 ShowNewFolderButton = true
             };
             var r = dlg.ShowDialog();
-            if (r != System.Windows.Forms.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
+            if (r != WpfCompat.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
                 return;
             var deselectedDataPartitions = new List<string>();
             foreach (var item in _edlPartitions.Where(p => p.IsDataPartition))
@@ -4633,14 +4539,14 @@ namespace WpfApp1
             }
             if (deselectedDataPartitions.Count > 0)
             {
-                EdlPartitionDataGrid.Items.Refresh();
+                EdlPartitionDataGrid.RefreshItems();
                 string names = string.Join("、", deselectedDataPartitions.Distinct(StringComparer.OrdinalIgnoreCase));
                 LogEdlMessage($"检测到勾选 {names}，已自动取消勾选！", "warn");
             }
             var selected = _edlPartitions.Where(p => p.IsSelected).Select(p => p.Model).ToList();
             if (selected.Count == 0)
             {
-                System.Windows.MessageBox.Show("请勾选要读取的分区。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("请勾选要读取的分区。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             bool generateProgram = EdlGenerateProgramCheckBox.IsChecked == true;
@@ -4671,7 +4577,7 @@ namespace WpfApp1
                 return;
             if (_edlPartitions.Count == 0)
             {
-                System.Windows.MessageBox.Show("请先读取分区表或加载刷机包。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("请先读取分区表或加载刷机包。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             string programPath = _edlFlashPackDir ?? "";
@@ -4795,7 +4701,7 @@ namespace WpfApp1
                         if (misc == null)
                             throw new Exception("未找到 misc 分区，无法执行自动格式化");
 
-                        string miscPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp", "misc.img");
+                        string miscPath = Path.Combine(AppPaths.Data, "tmp", "misc.img");
                         if (!File.Exists(miscPath))
                             throw new Exception("未找到自动格式化所需的 misc.img: " + miscPath);
 
@@ -4837,16 +4743,16 @@ namespace WpfApp1
                 return;
             if (_edlPartitions.Count == 0)
             {
-                System.Windows.MessageBox.Show("请先读取分区表。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("请先读取分区表。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var selected = _edlPartitions.Where(p => p.IsSelected).Select(p => p.Model).ToList();
             if (selected.Count == 0)
             {
-                System.Windows.MessageBox.Show("请勾选要擦除的分区。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfCompat.MessageBox.Show("请勾选要擦除的分区。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (System.Windows.MessageBox.Show("确定要擦除选中的分区吗？", "确认", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (WpfCompat.MessageBox.Show("确定要擦除选中的分区吗？", "确认", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return;
             string loaderPath = EdlLoaderTextBox.Text;
             bool sendLoader = EdlSendLoaderCheckBox.IsChecked == true;
@@ -4869,7 +4775,7 @@ namespace WpfApp1
             });
         }
 
-        private void EdlPartitionDataGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void EdlPartitionDataGrid_MouseDoubleClick(object sender, TappedEventArgs e)
         {
             if (sender is DataGrid dg && dg.SelectedItem is EdlPartitionViewItem item)
             {
@@ -4877,7 +4783,7 @@ namespace WpfApp1
                 dg.CommitEdit(DataGridEditingUnit.Cell, true);
                 dg.CommitEdit(DataGridEditingUnit.Row, true);
 
-                var openFileDialog = new Microsoft.Win32.OpenFileDialog
+                var openFileDialog = new WpfCompat.OpenFileDialog
                 {
                     Filter = "镜像文件 (*.img;*.bin;*.elf)|*.img;*.bin;*.elf|所有文件 (*.*)|*.*"
                 };
@@ -5561,8 +5467,7 @@ namespace WpfApp1
 
             try
             {
-                return SerialPort.GetPortNames().Any(
-                    candidate => string.Equals(candidate, expectedPort, StringComparison.OrdinalIgnoreCase));
+                return EdlUsb.FindDevices().Any(device => string.Equals(device.Id, expectedPort, StringComparison.OrdinalIgnoreCase));
             }
             catch
             {
@@ -7393,11 +7298,11 @@ namespace WpfApp1
             if (string.IsNullOrWhiteSpace(_currentPortName))
                 return partitions;
 
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fh_loader.exe");
+            string exePath = MacTools.Find("fh_loader");
             if (!File.Exists(exePath))
                 return partitions;
 
-            string workDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp", "edl_gpt_read_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+            string workDir = Path.Combine(AppPaths.Data, "tmp", "edl_gpt_read_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(workDir);
             string portArg = NormalizeEdlPortArg(_currentPortName);
             string memoryName = (FirehoseServer?.MemoryName ?? "ufs").ToLowerInvariant();
@@ -7447,7 +7352,7 @@ namespace WpfApp1
                                 RedirectStandardOutput = true,
                                 RedirectStandardError = true,
                                 CreateNoWindow = true,
-                                WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppDomain.CurrentDomain.BaseDirectory
+                                WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppPaths.Data
                             };
                             var result = RunProcessWithTimeout(startInfo, 30000);
                             ThrowIfNativePortOpenFailed(result.Output + "\n" + result.Error, _currentPortName);
@@ -8097,16 +8002,16 @@ namespace WpfApp1
                 throw new Exception("super partition size is invalid");
             long expectedBytes = checked(totalSectors * (long)sectorSize);
 
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fh_loader.exe");
+            string exePath = MacTools.Find("fh_loader");
             if (!File.Exists(exePath))
-                throw new Exception("fh_loader.exe not found");
+                throw new Exception("fh_loader not found");
 
-            string outputDir = Path.GetDirectoryName(partition.FilePath) ?? AppDomain.CurrentDomain.BaseDirectory;
+            string outputDir = Path.GetDirectoryName(partition.FilePath) ?? AppPaths.Data;
             Directory.CreateDirectory(outputDir);
             string outputFileName = Path.GetFileName(partition.FilePath);
             string outputPath = Path.Combine(outputDir, outputFileName);
             string workDir = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
+                AppPaths.Data,
                 "tmp",
                 "edl_super_read_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(workDir);
@@ -8168,7 +8073,7 @@ namespace WpfApp1
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,
                         CreateNoWindow = true,
-                        WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppDomain.CurrentDomain.BaseDirectory
+                        WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppPaths.Data
                     };
                     var result = RunProcessWithTimeout(
                         startInfo,
@@ -8997,8 +8902,8 @@ namespace WpfApp1
                 throw new Exception("未找到 frp 分区");
 
             string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
-            string bakDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bak");
-            string tmpDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp", "edl_oem_unlock_" + timestamp);
+            string bakDir = Path.Combine(AppPaths.Data, "bak");
+            string tmpDir = Path.Combine(AppPaths.Data, "tmp", "edl_oem_unlock_" + timestamp);
             Directory.CreateDirectory(bakDir);
             Directory.CreateDirectory(tmpDir);
 
@@ -11760,9 +11665,9 @@ namespace WpfApp1
         {
             if (string.IsNullOrEmpty(portName))
                 throw new Exception("没有设备连接");
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "QSaharaServer.exe");
+            string exePath = MacTools.Find("QSaharaServer");
             if (!File.Exists(exePath))
-                throw new Exception("未找到 QSaharaServer.exe，请确认程序目录");
+                throw new Exception("未找到 QSaharaServer，请确认程序目录");
 
             var probeWatch = Stopwatch.StartNew();
             for (int attempt = 0; attempt < 1; attempt++)
@@ -11783,7 +11688,7 @@ namespace WpfApp1
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     CreateNoWindow = true,
-                    WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppDomain.CurrentDomain.BaseDirectory
+                    WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppPaths.Data
                 };
                 var result = RunProcessWithTimeout(startInfo, remainingMs);
                 string combinedOutput = result.Output + "\n" + result.Error;
@@ -11943,9 +11848,9 @@ namespace WpfApp1
                 throw new Exception("没有设备连接");
             if (string.IsNullOrEmpty(programmerPath) || !File.Exists(programmerPath))
                 throw new Exception("引导文件不存在");
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "QSaharaServer.exe");
+            string exePath = MacTools.Find("QSaharaServer");
             if (!File.Exists(exePath))
-                throw new Exception("未找到 QSaharaServer.exe，请确认程序目录");
+                throw new Exception("未找到 QSaharaServer，请确认程序目录");
             Match portMatch = Regex.Match(portName, @"COM(\d+)", RegexOptions.IgnoreCase);
             if (!portMatch.Success)
                 throw new Exception("无法解析端口号: " + portName);
@@ -12028,7 +11933,7 @@ namespace WpfApp1
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     CreateNoWindow = true,
-                    WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppDomain.CurrentDomain.BaseDirectory
+                    WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppPaths.Data
                 };
                 return RunProcessWithTimeout(
                     startInfo,
@@ -12238,9 +12143,9 @@ namespace WpfApp1
             if (string.IsNullOrEmpty(programmerPath) || !File.Exists(programmerPath))
                 throw new Exception("OPLUS firehose 文件不存在");
 
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "QSaharaServer.exe");
+            string exePath = MacTools.Find("QSaharaServer");
             if (!File.Exists(exePath))
-                throw new Exception("未找到 QSaharaServer.exe，请确认程序目录");
+                throw new Exception("未找到 QSaharaServer，请确认程序目录");
 
             string args = $"-p {NormalizeEdlPortArg(portName)} -s 13:\"{programmerPath}\"";
             var fileInfo = new FileInfo(programmerPath);
@@ -12253,7 +12158,7 @@ namespace WpfApp1
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
-                WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppDomain.CurrentDomain.BaseDirectory
+                WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppPaths.Data
             };
             long loaderBytes = fileInfo.Length;
             const int timeoutMs = 15000;
@@ -12327,9 +12232,9 @@ namespace WpfApp1
             string workingDirectory,
             int timeoutMs = 20000)
         {
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fh_loader.exe");
+            string exePath = MacTools.Find("fh_loader");
             if (!File.Exists(exePath))
-                throw new Exception("未找到 fh_loader.exe，请确认程序目录");
+                throw new Exception("未找到 fh_loader，请确认程序目录");
             Directory.CreateDirectory(workingDirectory);
 
             ProcessStartInfo startInfo = new ProcessStartInfo(exePath, args)
@@ -12373,10 +12278,10 @@ namespace WpfApp1
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
                 throw new Exception(logText + "文件不存在");
 
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fh_loader.exe");
+            string exePath = MacTools.Find("fh_loader");
             string configureArg = GetFhLoaderSkipConfigureArg(exePath);
             string portArg = NormalizeEdlPortArg(portName);
-            string outputDir = Path.GetDirectoryName(filePath) ?? AppDomain.CurrentDomain.BaseDirectory;
+            string outputDir = Path.GetDirectoryName(filePath) ?? AppPaths.Data;
             Directory.CreateDirectory(outputDir);
             string args = $"--port={portArg} --signeddigests=\"{Path.GetFileName(filePath)}\" --testvipimpact --noprompt {configureArg} --mainoutputdir=.\\";
             var result = RunOplusFhLoaderOnce(args, outputDir);
@@ -12410,11 +12315,11 @@ namespace WpfApp1
 
         private void RunOplusSendXml(string portName, string xmlPath, string xmlContent, string logText)
         {
-            string dir = Path.GetDirectoryName(xmlPath) ?? AppDomain.CurrentDomain.BaseDirectory;
+            string dir = Path.GetDirectoryName(xmlPath) ?? AppPaths.Data;
             Directory.CreateDirectory(dir);
             File.WriteAllText(xmlPath, xmlContent, Encoding.UTF8);
 
-            string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fh_loader.exe");
+            string exePath = MacTools.Find("fh_loader");
             string configureArg = GetFhLoaderSkipConfigureArg(exePath);
             string portArg = NormalizeEdlPortArg(portName);
             string args = $"--port={portArg} --sendxml=\"{Path.GetFileName(xmlPath)}\" --noprompt {configureArg} --mainoutputdir=.\\";
@@ -12440,7 +12345,7 @@ namespace WpfApp1
                 throw new Exception("OPLUS 引导包为空");
 
             string workDir = string.IsNullOrWhiteSpace(package.WorkingDirectory)
-                ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp")
+                ? Path.Combine(AppPaths.Data, "tmp")
                 : package.WorkingDirectory;
             Directory.CreateDirectory(workDir);
 

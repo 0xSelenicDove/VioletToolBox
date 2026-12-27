@@ -1,0 +1,91 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:WpfCompat">
+  <!-- "Base*" keys stand in for the system template a WPF style without a Template falls back to. -->
+  <ControlTheme x:Key="BaseButton" TargetType="Button">
+    <Setter Property="Background" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="#2F3A45" />
+    <Setter Property="BorderBrush" Value="#D9DEE4" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#Root"><Setter Property="Opacity" Value="0.86" /></Style>
+    <Style Selector="^:pressed /template/ Border#Root"><Setter Property="Opacity" Value="0.7" /></Style>
+    <Style Selector="^:disabled /template/ Border#Root"><Setter Property="Opacity" Value="0.45" /></Style>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button" BasedOn="{StaticResource BaseButton}" />
+  <ControlTheme x:Key="{x:Type c:GroupBox}" TargetType="c:GroupBox">
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="#E0E0E0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+          <DockPanel>
+            <ContentPresenter DockPanel.Dock="Top" Content="{TemplateBinding Header}" Margin="10,6,10,2"
+                              TextElement.FontWeight="SemiBold" />
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+  <ControlTheme x:Key="BaseGroupBox" TargetType="c:GroupBox" BasedOn="{StaticResource {x:Type c:GroupBox}}" />
+  <ControlTheme x:Key="{x:Type c:SideMenuItem}" TargetType="c:SideMenuItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel>
+          <Border Name="Row" Background="{TemplateBinding Background}" CornerRadius="6" Margin="4,1" Padding="8,7">
+            <DockPanel>
+              <ContentPresenter DockPanel.Dock="Left" Content="{TemplateBinding Icon}" VerticalAlignment="Center"
+                                Margin="0,0,6,0" IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+          <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ Border#Row:pointerover">
+      <Setter Property="Background" Value="#14A35FD0" />
+    </Style>
+    <Style Selector="^:selected /template/ Border#Row">
+      <Setter Property="Background" Value="#33A35FD0" />
+    </Style>
+    <Style Selector="^:collapsed /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+  <ControlTheme x:Key="BaseSvgViewbox" TargetType="c:SvgViewbox" />
+  <ControlTheme x:Key="BaseCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}" />
+  <ControlTheme x:Key="BaseComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}" />
+  <ControlTheme x:Key="BaseComboBoxItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}" />
+  <ControlTheme x:Key="BaseTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}" />
+  <ControlTheme x:Key="BaseLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}" />
+  <ControlTheme x:Key="BaseToggleButton" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}" />
+  <ControlTheme x:Key="BaseRadioButton" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}" />
+  <ControlTheme x:Key="BaseListBox" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}" />
+  <ControlTheme x:Key="BaseListBoxItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}" />
+  <ControlTheme x:Key="BaseProgressBar" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}" />
+  <ControlTheme x:Key="BaseDataGridCell" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}" />
+  <ControlTheme x:Key="BaseDataGridRow" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}" />
+  <ControlTheme x:Key="BaseDataGridColumnHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}" />
+  <ControlTheme x:Key="BaseSlider" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}" />
+  <ControlTheme x:Key="BaseScrollBar" TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}" />
+</ResourceDictionary>

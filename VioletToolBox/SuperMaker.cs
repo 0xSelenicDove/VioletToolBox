@@ -32,24 +32,7 @@ namespace OPFlashTool.Services
         public SuperMaker(string binDir, Action<string> logCallback)
         {
             _log = logCallback;
-            // [Modified] Use binDir or AppDomain.CurrentDomain.BaseDirectory
-            string installDir = binDir; 
-            if (string.IsNullOrEmpty(installDir)) installDir = AppDomain.CurrentDomain.BaseDirectory;
-            
-            // Assuming lpmake.exe is in bin/exe or root
-            _lpmakePath = Path.Combine(installDir, "platform-tools", "lpmake.exe");
-            if (!File.Exists(_lpmakePath))
-            {
-                _lpmakePath = Path.Combine(installDir, "exe", "lpmake.exe");
-            }
-            if (!File.Exists(_lpmakePath))
-            {
-                _lpmakePath = Path.Combine(installDir, "bin", "exe", "lpmake.exe");
-            }
-            if (!File.Exists(_lpmakePath))
-            {
-                _lpmakePath = Path.Combine(installDir, "lpmake.exe");
-            }
+            _lpmakePath = MacTools.Find("lpmake");
         }
 
         // [新增] 智能入口：从固件根目录构建 super.img
@@ -110,7 +93,7 @@ namespace OPFlashTool.Services
             // 隐藏：_log("[Info] SuperMaker v20 (Smart Path) Initialized.");
             if (!File.Exists(_lpmakePath))
             {
-                _log($"[Error] 找不到 lpmake.exe ({_lpmakePath})，请检查依赖是否正确解压。");
+                _log($"[Error] 找不到 lpmake ({_lpmakePath})，请检查依赖是否正确解压。");
                 return false;
             }
 

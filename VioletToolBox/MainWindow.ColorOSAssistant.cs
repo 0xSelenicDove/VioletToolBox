@@ -3,25 +3,16 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Data;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Threading;
 using System.IO;
 using System.Linq;
-using System.Windows.Media;
-using System.Windows.Forms;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Globalization;
 using System.ComponentModel;
-using Microsoft.Win32;
 using System.IO.Compression;
 using IOPath = System.IO.Path;
 using IOFile = System.IO.File;
@@ -70,24 +61,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Visible;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = true;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             UpdateButtonStates("ColorOSAssistant");
             currentView = "ColorOSAssistant";
@@ -101,7 +92,7 @@ namespace WpfApp1
 
         private void EnsureColorOSDefaultDownloadDir()
         {
-            var txtDownloadDir = this.FindName("TxtDownloadDir") as System.Windows.Controls.TextBox;
+            var txtDownloadDir = this.FindName("TxtDownloadDir") as Avalonia.Controls.TextBox;
             if (txtDownloadDir == null || !string.IsNullOrWhiteSpace(txtDownloadDir.Text))
                 return;
 
@@ -118,9 +109,9 @@ namespace WpfApp1
 
         private void LogColorOSMessage(string message)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
-                var logBox = this.FindName("LogBox") as System.Windows.Controls.RichTextBox;
+                var logBox = this.FindName("LogBox") as WpfCompat.RichTextBox;
                 if (logBox != null)
                 {
                     logBox.Document.PagePadding = new Thickness(0);
@@ -143,17 +134,17 @@ namespace WpfApp1
 
             paragraph.Inlines.Add(new Run($"[{DateTime.Now:HH:mm:ss}] ")
             {
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184))
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184))
             });
 
             string content = line.TrimStart();
             string? semanticTag = null;
-            System.Windows.Media.Color semanticColor = System.Windows.Media.Color.FromRgb(124, 58, 237);
+            Avalonia.Media.Color semanticColor = Avalonia.Media.Color.FromRgb(124, 58, 237);
 
             if (content.StartsWith("✓", StringComparison.Ordinal))
             {
                 semanticTag = "[成功] ";
-                semanticColor = System.Windows.Media.Color.FromRgb(22, 163, 74);
+                semanticColor = Avalonia.Media.Color.FromRgb(22, 163, 74);
                 content = content.Substring(1).TrimStart();
             }
             else if (content.StartsWith("✗", StringComparison.Ordinal)
@@ -161,19 +152,19 @@ namespace WpfApp1
                      || content.Contains("错误", StringComparison.Ordinal))
             {
                 semanticTag = "[错误] ";
-                semanticColor = System.Windows.Media.Color.FromRgb(220, 38, 38);
+                semanticColor = Avalonia.Media.Color.FromRgb(220, 38, 38);
                 content = content.TrimStart('✗', ' ');
             }
             else if (content.StartsWith("⚠", StringComparison.Ordinal))
             {
                 semanticTag = "[警告] ";
-                semanticColor = System.Windows.Media.Color.FromRgb(217, 119, 6);
+                semanticColor = Avalonia.Media.Color.FromRgb(217, 119, 6);
                 content = content.Substring(1).TrimStart();
             }
             else if (content.StartsWith("[提示]", StringComparison.Ordinal))
             {
                 semanticTag = "[提示] ";
-                semanticColor = System.Windows.Media.Color.FromRgb(37, 99, 235);
+                semanticColor = Avalonia.Media.Color.FromRgb(37, 99, 235);
                 content = content.Substring("[提示]".Length).TrimStart();
             }
             else if (content.StartsWith("步骤", StringComparison.Ordinal))
@@ -191,7 +182,7 @@ namespace WpfApp1
                 paragraph.Inlines.Add(new Run(semanticTag)
                 {
                     Foreground = new SolidColorBrush(semanticColor),
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
             }
 
@@ -211,8 +202,8 @@ namespace WpfApp1
 
                 paragraph.Inlines.Add(new Run(match.Value)
                 {
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(184, 118, 221)),
-                    FontWeight = FontWeights.SemiBold
+                    Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(184, 118, 221)),
+                    FontWeight = FontWeight.SemiBold
                 });
 
                 currentIndex = match.Index + match.Length;
@@ -228,7 +219,7 @@ namespace WpfApp1
         {
             return new Run(text)
             {
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85))
+                Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 65, 85))
             };
         }
 
@@ -248,7 +239,7 @@ namespace WpfApp1
 
         private void OnPackagesFound(List<DowngradeTool.DowngradePackageInfo> packages)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var packagesGrid = this.FindName("PackagesGrid") as DataGrid;
                 if (packagesGrid != null)
@@ -301,9 +292,9 @@ namespace WpfApp1
             }
         }
 
-        private void ColorOSPackageCheckBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ColorOSPackageCheckBox_PreviewMouseLeftButtonDown(object sender, PointerEventArgs e)
         {
-            if (sender is not System.Windows.Controls.CheckBox checkBox
+            if (sender is not Avalonia.Controls.CheckBox checkBox
                 || checkBox.DataContext is not DowngradeTool.DowngradePackageInfo package)
             {
                 return;
@@ -386,7 +377,7 @@ namespace WpfApp1
 
         private void StartColorOSVersionInfoProgress()
         {
-            var progressBar = this.FindName("DownloadProgress") as System.Windows.Controls.ProgressBar;
+            var progressBar = this.FindName("DownloadProgress") as Avalonia.Controls.ProgressBar;
             var progressInfo = this.FindName("TxtProgressInfo") as TextBlock;
 
             _colorOSVersionInfoProgressTimer ??= new DispatcherTimer
@@ -411,7 +402,7 @@ namespace WpfApp1
 
         private void ColorOSVersionInfoProgressTimer_Tick(object? sender, EventArgs e)
         {
-            var progressBar = this.FindName("DownloadProgress") as System.Windows.Controls.ProgressBar;
+            var progressBar = this.FindName("DownloadProgress") as Avalonia.Controls.ProgressBar;
             if (progressBar == null)
                 return;
 
@@ -431,7 +422,7 @@ namespace WpfApp1
             _colorOSVersionInfoProgressTimer?.Stop();
             _colorOSVersionInfoStopwatch.Stop();
 
-            var progressBar = this.FindName("DownloadProgress") as System.Windows.Controls.ProgressBar;
+            var progressBar = this.FindName("DownloadProgress") as Avalonia.Controls.ProgressBar;
             var progressInfo = this.FindName("TxtProgressInfo") as TextBlock;
             if (progressBar != null)
             {
@@ -447,7 +438,7 @@ namespace WpfApp1
         private void CopyColorOSDownloadLink_Click(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
-            if (sender is not System.Windows.Controls.Button button
+            if (sender is not Avalonia.Controls.Button button
                 || button.DataContext is not DowngradeTool.DowngradePackageInfo package
                 || string.IsNullOrWhiteSpace(package.DownloadUrl))
             {
@@ -457,7 +448,7 @@ namespace WpfApp1
 
             try
             {
-                System.Windows.Clipboard.SetText(package.DownloadUrl);
+                WpfCompat.Clipboard.SetText(package.DownloadUrl);
                 LogColorOSMessage($"✓ 已复制 {package.ColorOSVersion} 的下载链接。");
             }
             catch (Exception ex)
@@ -468,9 +459,9 @@ namespace WpfApp1
 
         private void OnDownloadProgress(double pct, double speed, string text)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
-                var downloadProgress = this.FindName("DownloadProgress") as System.Windows.Controls.ProgressBar;
+                var downloadProgress = this.FindName("DownloadProgress") as Avalonia.Controls.ProgressBar;
                 var txtProgressInfo = this.FindName("TxtProgressInfo") as TextBlock;
                 
                 if (downloadProgress != null)
@@ -488,9 +479,9 @@ namespace WpfApp1
         private void BtnBrowseDir_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new FolderBrowserDialog();
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (dialog.ShowDialog() == WpfCompat.DialogResult.OK)
             {
-                var txtDownloadDir = this.FindName("TxtDownloadDir") as System.Windows.Controls.TextBox;
+                var txtDownloadDir = this.FindName("TxtDownloadDir") as Avalonia.Controls.TextBox;
                 if (txtDownloadDir != null)
                 {
                     txtDownloadDir.Text = dialog.SelectedPath;
@@ -500,11 +491,11 @@ namespace WpfApp1
 
         private void BtnBrowseFile_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog();
+            var dialog = new WpfCompat.OpenFileDialog();
             dialog.Filter = "ZIP/OZIP Files (*.zip;*.ozip)|*.zip;*.ozip|All Files (*.*)|*.*";
             if (dialog.ShowDialog() == true)
             {
-                var txtPushFile = this.FindName("TxtPushFile") as System.Windows.Controls.TextBox;
+                var txtPushFile = this.FindName("TxtPushFile") as Avalonia.Controls.TextBox;
                 if (txtPushFile != null)
                 {
                     txtPushFile.Text = dialog.FileName;
@@ -514,7 +505,7 @@ namespace WpfApp1
 
         private void BtnBrowseAssistantApk_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog
+            var dialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择降级助手 APK",
                 Filter = "Android APK Files (*.apk)|*.apk|All Files (*.*)|*.*",
@@ -525,7 +516,7 @@ namespace WpfApp1
             if (dialog.ShowDialog() == true)
             {
                 var txtAssistantApk =
-                    this.FindName("TxtAssistantApk") as System.Windows.Controls.TextBox;
+                    this.FindName("TxtAssistantApk") as Avalonia.Controls.TextBox;
                 if (txtAssistantApk != null)
                 {
                     txtAssistantApk.Text = dialog.FileName;
@@ -568,15 +559,15 @@ namespace WpfApp1
             _colorOSVersionInfoProgressTimer?.Stop();
             _colorOSVersionInfoStopwatch.Stop();
             _colorOSQueryOnlyInProgress = queryOnly;
-            var startBtn = this.FindName("StartBtn") as System.Windows.Controls.Button;
-            var btnQueryOnly = this.FindName("BtnQueryOnly") as System.Windows.Controls.Button;
-            var logBox = this.FindName("LogBox") as System.Windows.Controls.RichTextBox;
+            var startBtn = this.FindName("StartBtn") as Avalonia.Controls.Button;
+            var btnQueryOnly = this.FindName("BtnQueryOnly") as Avalonia.Controls.Button;
+            var logBox = this.FindName("LogBox") as WpfCompat.RichTextBox;
             var packagesGrid = this.FindName("PackagesGrid") as DataGrid;
-            var downloadProgress = this.FindName("DownloadProgress") as System.Windows.Controls.ProgressBar;
+            var downloadProgress = this.FindName("DownloadProgress") as Avalonia.Controls.ProgressBar;
             var txtProgressInfo = this.FindName("TxtProgressInfo") as TextBlock;
-            var txtDownloadDir = this.FindName("TxtDownloadDir") as System.Windows.Controls.TextBox;
-            var txtPushFile = this.FindName("TxtPushFile") as System.Windows.Controls.TextBox;
-            var txtAssistantApk = this.FindName("TxtAssistantApk") as System.Windows.Controls.TextBox;
+            var txtDownloadDir = this.FindName("TxtDownloadDir") as Avalonia.Controls.TextBox;
+            var txtPushFile = this.FindName("TxtPushFile") as Avalonia.Controls.TextBox;
+            var txtAssistantApk = this.FindName("TxtAssistantApk") as Avalonia.Controls.TextBox;
 
             if (startBtn != null) startBtn.IsEnabled = false;
             if (btnQueryOnly != null) btnQueryOnly.IsEnabled = false;
@@ -603,7 +594,7 @@ namespace WpfApp1
                 PushOnlyFile = txtPushFile?.Text.Trim() ?? "",
                 ApkPath = installSelectedAssistantApk
                     ? selectedAssistantApk
-                    : IOPath.Combine(AppDomain.CurrentDomain.BaseDirectory, "OTA_113.apk"),
+                    : IOPath.Combine(AppPaths.Resources, "OTA_113.apk"),
                 InstallApkBeforeQuery = installSelectedAssistantApk
             };
             
@@ -619,7 +610,7 @@ namespace WpfApp1
                 }
             });
             
-            Dispatcher.Invoke(() => 
+            UiDispatcher.Current.Invoke(() => 
             {
                 if (startBtn != null) startBtn.IsEnabled = true;
                 if (btnQueryOnly != null) btnQueryOnly.IsEnabled = true;

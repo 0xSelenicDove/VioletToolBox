@@ -47,19 +47,8 @@ namespace SmartTool
 
         public static string? ResolveExecutablePath()
         {
-            var candidates = new[]
-            {
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "exe", "aria2c.exe"),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "aria2c.exe"),
-                Path.GetFullPath(Path.Combine(
-                    AppDomain.CurrentDomain.BaseDirectory,
-                    "..", "..", "..", "..", "exe", "aria2c.exe")),
-                Path.GetFullPath(Path.Combine(
-                    AppDomain.CurrentDomain.BaseDirectory,
-                    "..", "..", "..", "..", "..", "断点续传", "aria2c.exe"))
-            };
-
-            return candidates.FirstOrDefault(File.Exists);
+            string path = MacTools.Find("aria2c");
+            return File.Exists(path) ? path : null;
         }
 
         public static string BuildArguments(
@@ -119,7 +108,7 @@ namespace SmartTool
             {
                 return new Aria2DownloadResult
                 {
-                    ErrorMessage = "未找到 aria2c.exe"
+                    ErrorMessage = "未找到 aria2c"
                 };
             }
 

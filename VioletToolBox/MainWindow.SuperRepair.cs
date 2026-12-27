@@ -1,5 +1,3 @@
-using System.Windows;
-using System.Windows.Documents;
 using WpfApp1.SuperRepair;
 
 namespace WpfApp1;
@@ -173,10 +171,10 @@ public partial class MainWindow
             OugaFlashLogTextBox.ScrollToEnd();
         }
 
-        if (Dispatcher.CheckAccess())
+        if (UiDispatcher.Current.CheckAccess())
             Begin();
         else
-            Dispatcher.Invoke(Begin);
+            UiDispatcher.Current.Invoke(Begin);
 
         return (success, detail) =>
         {
@@ -187,7 +185,7 @@ public partial class MainWindow
 
                 resultRun.Text = success ? " ...OK" : " ...Error";
                 resultRun.Foreground = GetOugaFlashLogBrush(success ? "Green" : "Red");
-                resultRun.FontWeight = FontWeights.Bold;
+                resultRun.FontWeight = FontWeight.Bold;
                 if (!string.IsNullOrWhiteSpace(detail))
                 {
                     paragraph.Inlines.Add(new Run(" " + detail.Trim())
@@ -198,10 +196,10 @@ public partial class MainWindow
                 OugaFlashLogTextBox.ScrollToEnd();
             }
 
-            if (Dispatcher.CheckAccess())
+            if (UiDispatcher.Current.CheckAccess())
                 Complete();
             else
-                Dispatcher.Invoke(Complete);
+                UiDispatcher.Current.Invoke(Complete);
         };
     }
 }

@@ -9,12 +9,6 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Threading;
 using Payload_Dumper_C_.Core;
 using Payload_Dumper_C_.Models;
 
@@ -47,16 +41,15 @@ namespace WpfApp1
         private CancellationTokenSource? _payloadOperationCts;
         private static readonly object PayloadErrorLogLock = new();
 
-        public static readonly DependencyProperty SelectAllStateProperty =
-            DependencyProperty.Register(
-                nameof(SelectAllState),
-                typeof(bool?),
-                typeof(MainWindow),
-                new PropertyMetadata(false, OnSelectAllStateChanged));
+        public static readonly StyledProperty<bool?> SelectAllStateProperty =
+            AvaloniaProperty.Register<MainWindow, bool?>(nameof(SelectAllState), false);
+
+        static MainWindow() =>
+            SelectAllStateProperty.Changed.AddClassHandler<MainWindow>(OnSelectAllStateChanged);
 
         public bool? SelectAllState
         {
-            get => (bool?)GetValue(SelectAllStateProperty);
+            get => GetValue(SelectAllStateProperty);
             set => SetValue(SelectAllStateProperty, value);
         }
 
@@ -229,11 +222,11 @@ namespace WpfApp1
             if (_payloadUiInitialized) return;
             _payloadUiInitialized = true;
 
-            PartitionsDataGrid.ItemsSource = _payloadPartitions;
             var view = CollectionViewSource.GetDefaultView(_payloadPartitions);
+            PartitionsDataGrid.ItemsSource = view;
             view.Filter = FilterPayloadPartition;
 
-            _payloadUiTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => UpdatePayloadStatusUi(), Dispatcher);
+            _payloadUiTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => UpdatePayloadStatusUi());
             _payloadUiTimer.Start();
 
             UpdatePayloadSelectAllState();
@@ -262,25 +255,25 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
             
-            if (payloadView != null) payloadView.Visibility = Visibility.Visible;
+            if (payloadView != null) payloadView.IsVisible = true;
 
             UpdateButtonStates("Payload");
 
@@ -303,7 +296,7 @@ namespace WpfApp1
 
         private void BrowseInputButton_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog
+            var dlg = new WpfCompat.OpenFileDialog
             {
                 Filter = "payload.bin/zip (*.bin;*.zip)|*.bin;*.zip|All files (*.*)|*.*",
                 Title = "选择 payload.bin 或 OTA ZIP"
@@ -316,14 +309,14 @@ namespace WpfApp1
 
         private void BrowseOutputButton_Click(object sender, RoutedEventArgs e)
         {
-            using var dlg = new System.Windows.Forms.FolderBrowserDialog
+            using var dlg = new WpfCompat.FolderBrowserDialog
             {
                 Description = "选择输出文件夹",
                 UseDescriptionForTitle = true,
                 ShowNewFolderButton = true
             };
             var r = dlg.ShowDialog();
-            if (r == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
+            if (r == WpfCompat.DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
             {
                 OutputDirTextBox.Text = dlg.SelectedPath;
             }
@@ -702,7 +695,7 @@ namespace WpfApp1
             UpdatePayloadSelectAllState();
         }
 
-        private static void OnSelectAllStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        private static void OnSelectAllStateChanged(AvaloniaObject d, DependencyPropertyChangedEventArgs e)
         {
             var w = (MainWindow)d;
             if (w._payloadSuppressSelectAllApply) return;
@@ -712,7 +705,7 @@ namespace WpfApp1
 
         private void PayloadSelectAllCheckBox_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is not System.Windows.Controls.CheckBox cb) return;
+            if (sender is not Avalonia.Controls.CheckBox cb) return;
             ApplyPayloadSelectAllToView(cb.IsChecked == true);
         }
 
@@ -925,7 +918,7 @@ namespace WpfApp1
 
             string[] roots =
             [
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp", "log"),
+                Path.Combine(AppPaths.Data, "tmp", "log"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VioletTool", "log")
             ];
 
@@ -951,9 +944,9 @@ namespace WpfApp1
 
         private void AppendPayloadLog(string message)
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => AppendPayloadLog(message));
+                UiDispatcher.Current.Invoke(() => AppendPayloadLog(message));
                 return;
             }
 
@@ -969,9 +962,9 @@ namespace WpfApp1
 
         private void AppendPayloadExportLog(string message)
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => AppendPayloadExportLog(message));
+                UiDispatcher.Current.Invoke(() => AppendPayloadExportLog(message));
                 return;
             }
 
@@ -1000,23 +993,23 @@ namespace WpfApp1
 
         private void AppendPayloadExtractStart(string text)
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => AppendPayloadExtractStart(text));
+                UiDispatcher.Current.Invoke(() => AppendPayloadExtractStart(text));
                 return;
             }
 
             _payloadPendingExtractLine = new Paragraph { Margin = new Thickness(0) };
-            _payloadPendingExtractLine.Inlines.Add(new Run($"[提取]{text}") { Foreground = System.Windows.Media.Brushes.Black });
+            _payloadPendingExtractLine.Inlines.Add(new Run($"[提取]{text}") { Foreground = Avalonia.Media.Brushes.Black });
             LogTextBox.Document.Blocks.Add(_payloadPendingExtractLine);
             LogTextBox.ScrollToEnd();
         }
 
         private void AppendPayloadExtractOk()
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(AppendPayloadExtractOk);
+                UiDispatcher.Current.Invoke(AppendPayloadExtractOk);
                 return;
             }
 
@@ -1027,17 +1020,17 @@ namespace WpfApp1
                 return;
             }
 
-            p.Inlines.Add(new Run(" ") { Foreground = System.Windows.Media.Brushes.Black });
-            p.Inlines.Add(new Run("OK") { Foreground = System.Windows.Media.Brushes.Green });
+            p.Inlines.Add(new Run(" ") { Foreground = Avalonia.Media.Brushes.Black });
+            p.Inlines.Add(new Run("OK") { Foreground = Avalonia.Media.Brushes.Green });
             _payloadPendingExtractLine = null;
             LogTextBox.ScrollToEnd();
         }
 
         private void AppendPayloadExtractFail(string text = "失败")
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                Dispatcher.Invoke(() => AppendPayloadExtractFail(text));
+                UiDispatcher.Current.Invoke(() => AppendPayloadExtractFail(text));
                 return;
             }
 
@@ -1048,8 +1041,8 @@ namespace WpfApp1
                 return;
             }
 
-            p.Inlines.Add(new Run(" ") { Foreground = System.Windows.Media.Brushes.Black });
-            p.Inlines.Add(new Run(text) { Foreground = System.Windows.Media.Brushes.Red });
+            p.Inlines.Add(new Run(" ") { Foreground = Avalonia.Media.Brushes.Black });
+            p.Inlines.Add(new Run(text) { Foreground = Avalonia.Media.Brushes.Red });
             _payloadPendingExtractLine = null;
             LogTextBox.ScrollToEnd();
         }
@@ -1284,7 +1277,7 @@ namespace WpfApp1
                 {
                     if (!_payloadReadUsingActualProgress)
                     {
-                        await Dispatcher.InvokeAsync(() =>
+                        await UiDispatcher.Current.InvokeAsync(() =>
                         {
                             if (cancellationToken.IsCancellationRequested) return;
 

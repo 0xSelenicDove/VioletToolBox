@@ -1,13 +1,6 @@
 using System.Globalization;
 using System.IO;
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Markup;
-using System.Windows.Media;
-using ComboBox = System.Windows.Controls.ComboBox;
+using ComboBox = Avalonia.Controls.ComboBox;
 
 namespace WpfApp1
 {
@@ -1064,19 +1057,22 @@ namespace WpfApp1
                 ["温馨提示：全自动ROOT功能和脱机修补功能所使用的KMI补丁文件均来自ROOT管理器官方，修补方式也和官方一致，ROOT有风险，由于部分机子版本原因，若使用过程中出现无限重启卡第一屏的情况，请长按电源和音量下键尝试进入Fastboot模式，并刷入与当前设备系统版本一致的boot.img或init_boot.img文件后即可正常开机，本程序只提供云端下载与批处理服务，正确使用时变砖概率趋近与0，一切后果与本程序无关，看不懂上面的话的请勿使用本功能！！！"] = "注意：自動 Root とオフラインパッチでは、Root マネージャー公式の KMI パッチと同じ方式を使用します。Root 化にはリスクがあります。再起動を繰り返す、または起動画面で止まる場合は、電源キーと音量下キーを長押しして Fastboot モードに入り、現在のシステムと同じバージョンの boot.img または init_boot.img をフラッシュしてください。本アプリはクラウドからの取得と一括処理を提供します。自己責任で使用し、手順を理解できない場合は実行しないでください。"
             };
 
-        private readonly Dictionary<(DependencyObject Owner, DependencyProperty Property), object?>
+        private readonly Dictionary<(AvaloniaObject Owner, DependencyProperty Property), object?>
             _localizedOriginalValues = new();
 
         private UiLanguage _currentUiLanguage = UiLanguage.SimplifiedChinese;
 
         // Keep local values (including UnsetValue) so Chinese resumes its original styles.
-        private readonly Dictionary<(DependencyObject Owner, DependencyProperty Property), object>
+        private readonly Dictionary<(AvaloniaObject Owner, DependencyProperty Property), object>
             _translatedLayoutOriginalValues = new();
 
-        private static readonly DataTemplate CompactTranslatedButtonTemplate = (DataTemplate)XamlReader.Parse(
-            "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
-            "<Viewbox Stretch='Uniform' StretchDirection='DownOnly'>" +
-            "<TextBlock Text='{Binding}' TextWrapping='NoWrap'/></Viewbox></DataTemplate>");
+        private static readonly Avalonia.Controls.Templates.IDataTemplate CompactTranslatedButtonTemplate = 
+            new Avalonia.Controls.Templates.FuncDataTemplate<object>((value, _) => new Viewbox
+            {
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.DownOnly,
+                Child = new TextBlock { Text = value?.ToString(), TextWrapping = TextWrapping.NoWrap }
+            });
 
         private sealed class LocalizedTextState
         {
@@ -1089,8 +1085,8 @@ namespace WpfApp1
         }
 
         // Keep command/API identifiers separate from their translated ComboBox captions.
-        private static readonly DependencyProperty LocalizedContentSourceProperty =
-            DependencyProperty.RegisterAttached("LocalizedContentSource", typeof(string), typeof(MainWindow));
+        private static readonly AttachedProperty<string?> LocalizedContentSourceProperty =
+            AvaloniaProperty.RegisterAttached<MainWindow, AvaloniaObject, string?>("LocalizedContentSource");
 
         private static string? GetRawLocalizedContent(ContentControl? control)
         {
@@ -1165,13 +1161,13 @@ namespace WpfApp1
         // cards lose ~26px and the inner columns ~46px), which visibly unsettles the layout.
         private static string? UiFontFamilyFor(UiLanguage language) => language switch
         {
-            UiLanguage.Japanese => "Yu Gothic UI, Microsoft YaHei UI",
+            UiLanguage.Japanese => "Hiragino Sans, PingFang SC",
             _ => null
         };
 
         // The original font family of every element this class restyles, so Chinese can be
         // restored exactly as authored.
-        private readonly Dictionary<DependencyObject, object> _translatedFontOriginalValues = new();
+        private readonly Dictionary<AvaloniaObject, object> _translatedFontOriginalValues = new();
 
         // Cycles 简体中文 -> English -> 日本語 -> 简体中文.
         private static UiLanguage NextLanguage(UiLanguage current) => current switch
@@ -1185,7 +1181,7 @@ namespace WpfApp1
         {
             _currentUiLanguage = LoadLanguagePreference();
             ApplyUiLanguage(_currentUiLanguage, persist: false);
-            ContentRendered += (_, _) =>
+            Opened += (_, _) =>
             {
                 if (NeedsTranslation)
                 {
@@ -1210,7 +1206,6 @@ namespace WpfApp1
             CultureInfo uiCulture = CultureInfo.GetCultureInfo(cultureName);
             CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
             Thread.CurrentThread.CurrentUICulture = uiCulture;
-            Language = XmlLanguage.GetLanguage(cultureName);
 
             if (NeedsTranslation)
             {
@@ -1233,12 +1228,12 @@ namespace WpfApp1
 
         // Applies the font adjustment that translated texts need. Runs after the tree walk so
         // that every element has already been visited.
-        private void ApplyTranslatedLayout(DependencyObject root)
+        private void ApplyTranslatedLayout(AvaloniaObject root)
         {
             ApplyUiFont(root);
         }
 
-        private void ApplyUiFont(DependencyObject root)
+        private void ApplyUiFont(AvaloniaObject root)
         {
             string? fontFamily = UiFontFamilyFor(_currentUiLanguage);
             if (fontFamily == null)
@@ -1246,22 +1241,22 @@ namespace WpfApp1
                 return;
             }
 
-            var font = new System.Windows.Media.FontFamily(fontFamily);
-            var pending = new Stack<DependencyObject>();
-            var visited = new HashSet<DependencyObject>();
+            var font = new Avalonia.Media.FontFamily(fontFamily);
+            var pending = new Stack<AvaloniaObject>();
+            var visited = new HashSet<AvaloniaObject>();
             pending.Push(root);
 
             while (pending.Count > 0)
             {
-                DependencyObject current = pending.Pop();
+                AvaloniaObject current = pending.Pop();
                 if (!visited.Add(current))
                 {
                     continue;
                 }
 
-                if (current is TextBlock or System.Windows.Controls.TextBox or Run
-                    or System.Windows.Controls.Control &&
-                    !BindingOperations.IsDataBound(current, TextElement.FontFamilyProperty))
+                if (current is TextBlock or Avalonia.Controls.TextBox or Run
+                    or Avalonia.Controls.Control &&
+                    !LocalValues.IsDataBound(current, TextElement.FontFamilyProperty))
                 {
                     if (!_translatedFontOriginalValues.ContainsKey(current))
                     {
@@ -1273,13 +1268,13 @@ namespace WpfApp1
 
                 foreach (object child in LogicalTreeHelper.GetChildren(current))
                 {
-                    if (child is DependencyObject dependencyChild)
+                    if (child is AvaloniaObject dependencyChild)
                     {
                         pending.Push(dependencyChild);
                     }
                 }
 
-                if (current is Visual or System.Windows.Media.Media3D.Visual3D)
+                if (current is Visual)
                 {
                     int visualChildCount = VisualTreeHelper.GetChildrenCount(current);
                     for (int index = 0; index < visualChildCount; index++)
@@ -1290,15 +1285,15 @@ namespace WpfApp1
             }
         }
 
-        private void TranslateUiTree(DependencyObject root)
+        private void TranslateUiTree(AvaloniaObject root)
         {
-            var pending = new Stack<DependencyObject>();
-            var visited = new HashSet<DependencyObject>();
+            var pending = new Stack<AvaloniaObject>();
+            var visited = new HashSet<AvaloniaObject>();
             pending.Push(root);
 
             while (pending.Count > 0)
             {
-                DependencyObject current = pending.Pop();
+                AvaloniaObject current = pending.Pop();
                 if (!visited.Add(current))
                 {
                     continue;
@@ -1308,29 +1303,29 @@ namespace WpfApp1
 
                 // HandyControl items and rich headers are not reliably logical/visual
                 // children before their templates have been materialized at startup.
-                if (current is HandyControl.Controls.SimpleItemsControl simpleItems)
+                if (current is WpfCompat.SimpleItemsControl simpleItems)
                 {
                     foreach (object item in simpleItems.Items)
                     {
-                        if (item is DependencyObject dependencyItem)
+                        if (item is AvaloniaObject dependencyItem)
                             pending.Push(dependencyItem);
                     }
                 }
-                if (current is HandyControl.Controls.HeaderedSimpleItemsControl headered &&
-                    headered.Header is DependencyObject header)
+                if (current is WpfCompat.HeaderedSimpleItemsControl headered &&
+                    headered.Header is AvaloniaObject header)
                 {
                     pending.Push(header);
                 }
 
                 foreach (object child in LogicalTreeHelper.GetChildren(current))
                 {
-                    if (child is DependencyObject dependencyChild)
+                    if (child is AvaloniaObject dependencyChild)
                     {
                         pending.Push(dependencyChild);
                     }
                 }
 
-                if (current is Visual or System.Windows.Media.Media3D.Visual3D)
+                if (current is Visual)
                 {
                     int visualChildCount = VisualTreeHelper.GetChildrenCount(current);
                     for (int index = 0; index < visualChildCount; index++)
@@ -1341,7 +1336,7 @@ namespace WpfApp1
             }
         }
 
-        private void TranslateObject(DependencyObject target)
+        private void TranslateObject(AvaloniaObject target)
         {
             if (target is ComboBox { Name: "EdlResetComboBox", SelectedIndex: -1 } resetCombo)
             {
@@ -1385,22 +1380,22 @@ namespace WpfApp1
                 TranslateProperty(target, HeaderedItemsControl.HeaderProperty);
             }
 
-            if (target is HandyControl.Controls.HeaderedSimpleItemsControl)
+            if (target is WpfCompat.HeaderedSimpleItemsControl)
             {
                 TranslateProperty(
                     target,
-                    HandyControl.Controls.HeaderedSimpleItemsControl.HeaderProperty);
+                    WpfCompat.HeaderedSimpleItemsControl.HeaderProperty);
             }
 
-            if (target is FrameworkElement)
+            if (target is Control)
             {
-                TranslateProperty(target, ToolTipService.ToolTipProperty);
+                TranslateProperty(target, ToolTip.TipProperty);
             }
         }
 
-        private void TranslateProperty(DependencyObject owner, DependencyProperty property)
+        private void TranslateProperty(AvaloniaObject owner, DependencyProperty property)
         {
-            if (BindingOperations.IsDataBound(owner, property))
+            if (LocalValues.IsDataBound(owner, property))
             {
                 return;
             }
@@ -1433,26 +1428,26 @@ namespace WpfApp1
             // Latin and Japanese labels can be wider than the Chinese originals they replace,
             // so shrink them to fit instead of letting them overflow their button or label.
             if (property == ContentControl.ContentProperty &&
-                owner is System.Windows.Controls.Primitives.ButtonBase button &&
-                button.ContentTemplate == null && button.ContentTemplateSelector == null &&
-                !BindingOperations.IsDataBound(button, ContentControl.ContentTemplateProperty))
+                owner is Avalonia.Controls.Button button &&
+                button.ContentTemplate == null &&
+                !LocalValues.IsDataBound(button, ContentControl.ContentTemplateProperty))
             {
                 SetTranslatedLayoutValue(button, ContentControl.ContentTemplateProperty,
                     CompactTranslatedButtonTemplate);
-                SetTranslatedLayoutValue(button, UIElement.ClipToBoundsProperty, true);
+                SetTranslatedLayoutValue(button, Control.ClipToBoundsProperty, true);
             }
 
             if (property == TextBlock.TextProperty && owner is TextBlock label &&
                 label.TextWrapping == TextWrapping.NoWrap)
             {
                 SetTranslatedLayoutValue(label, TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
-                SetTranslatedLayoutValue(label, UIElement.ClipToBoundsProperty, true);
+                SetTranslatedLayoutValue(label, Control.ClipToBoundsProperty, true);
             }
         }
 
-        private void SetTranslatedLayoutValue(DependencyObject owner, DependencyProperty property, object value)
+        private void SetTranslatedLayoutValue(AvaloniaObject owner, DependencyProperty property, object value)
         {
-            if (BindingOperations.IsDataBound(owner, property)) return;
+            if (LocalValues.IsDataBound(owner, property)) return;
             var key = (owner, property);
             if (!_translatedLayoutOriginalValues.ContainsKey(key))
                 _translatedLayoutOriginalValues.Add(key, owner.ReadLocalValue(property));
@@ -1507,9 +1502,9 @@ namespace WpfApp1
             if (_activeBroadcastNotice != null)
             {
                 string localizedNotice = LocalizeUiText(_activeBroadcastNotice.Text);
-                BroadcastNoticeHost.ToolTip = _activeBroadcastNotice.Url == null
+                ToolTip.SetTip(BroadcastNoticeHost, _activeBroadcastNotice.Url == null
                     ? localizedNotice
-                    : $"{localizedNotice}\n{LocalizeUiText("点击打开链接")}";
+                    : $"{localizedNotice}\n{LocalizeUiText("点击打开链接")}");
             }
         }
 
@@ -1541,7 +1536,7 @@ namespace WpfApp1
             }
             _translatedLayoutOriginalValues.Clear();
 
-            foreach (KeyValuePair<(DependencyObject Owner, DependencyProperty Property), object?> item
+            foreach (KeyValuePair<(AvaloniaObject Owner, DependencyProperty Property), object?> item
                      in _localizedOriginalValues)
             {
                 if (item.Key.Property == ComboBox.TextProperty &&
@@ -1573,9 +1568,9 @@ namespace WpfApp1
                 UiLanguage.Japanese => $"現在の言語：{currentName}。クリックで {nextName} に切り替え",
                 _ => $"Current: {currentName} — click for {nextName}"
             };
-            LanguageSwitchButton.ToolTip = description;
+            ToolTip.SetTip(LanguageSwitchButton, description);
             LanguageSwitchButton.SetValue(
-                AutomationProperties.NameProperty,
+                Avalonia.Automation.AutomationProperties.NameProperty,
                 description);
         }
 

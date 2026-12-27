@@ -6,19 +6,15 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Media;
-using WpfBrushes = System.Windows.Media.Brushes;
-using WpfButton = System.Windows.Controls.Button;
-using WpfColor = System.Windows.Media.Color;
-using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
-using WpfOrientation = System.Windows.Controls.Orientation;
-using WpfPanel = System.Windows.Controls.Panel;
-using WpfProgressBar = System.Windows.Controls.ProgressBar;
-using WpfRadioButton = System.Windows.Controls.RadioButton;
-using WpfTextBox = System.Windows.Controls.TextBox;
+using WpfBrushes = Avalonia.Media.Brushes;
+using WpfButton = Avalonia.Controls.Button;
+using WpfColor = Avalonia.Media.Color;
+using WpfHorizontalAlignment = Avalonia.Layout.HorizontalAlignment;
+using WpfOrientation = Avalonia.Layout.Orientation;
+using WpfPanel = Avalonia.Controls.Panel;
+using WpfProgressBar = Avalonia.Controls.ProgressBar;
+using WpfRadioButton = Avalonia.Controls.RadioButton;
+using WpfTextBox = Avalonia.Controls.TextBox;
 
 namespace WpfApp1
 {
@@ -35,7 +31,7 @@ namespace WpfApp1
 
         private void ShowEdlBugFeedbackDialog()
         {
-            var dialog = new Window
+            var dialog = new WpfWindow
             {
                 Title = "BUG反馈",
                 Owner = this,
@@ -63,7 +59,7 @@ namespace WpfApp1
             {
                 Text = "提交 EDL BUG 工单",
                 FontSize = 18,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(WpfColor.FromRgb(45, 45, 45))
             });
             header.Children.Add(new TextBlock
@@ -99,7 +95,7 @@ namespace WpfApp1
             var feedbackTextBox = CreateEdlFeedbackTextBox();
             feedbackTextBox.AcceptsReturn = true;
             feedbackTextBox.TextWrapping = TextWrapping.Wrap;
-            feedbackTextBox.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            ScrollViewer.SetVerticalScrollBarVisibility(feedbackTextBox, ScrollBarVisibility.Auto);
             feedbackTextBox.VerticalContentAlignment = VerticalAlignment.Top;
             feedbackTextBox.MinHeight = 150;
             feedbackTextBox.MaxLength = 12000;
@@ -148,7 +144,7 @@ namespace WpfApp1
 
             var contactBorder = new Border
             {
-                Visibility = Visibility.Collapsed,
+                IsVisible = false,
                 Margin = new Thickness(0, 0, 0, 0),
                 Padding = new Thickness(10, 8, 10, 8),
                 Background = new SolidColorBrush(WpfColor.FromRgb(249, 243, 253)),
@@ -159,7 +155,7 @@ namespace WpfApp1
                 {
                     Text = "请加作者QQ：1227363342",
                     FontSize = 13,
-                    FontWeight = FontWeights.SemiBold,
+                    FontWeight = FontWeight.SemiBold,
                     Foreground = new SolidColorBrush(WpfColor.FromRgb(128, 0, 128))
                 }
             };
@@ -168,9 +164,9 @@ namespace WpfApp1
             form.Children.Add(contactBorder);
 
             willingToTestRadioButton.Checked += (_, _) =>
-                contactBorder.Visibility = Visibility.Visible;
+                contactBorder.IsVisible = true;
             unwillingToTestRadioButton.Checked += (_, _) =>
-                contactBorder.Visibility = Visibility.Collapsed;
+                contactBorder.IsVisible = false;
 
             AddEdlFeedbackField(form, 10, "反馈内容", feedbackTextBox, true);
             Grid.SetRowSpan(feedbackTextBox, 2);
@@ -189,7 +185,7 @@ namespace WpfApp1
             {
                 Height = 3,
                 IsIndeterminate = true,
-                Visibility = Visibility.Collapsed
+                IsVisible = false
             };
             Grid.SetRow(progress, 5);
             root.Children.Add(progress);
@@ -235,7 +231,7 @@ namespace WpfApp1
                 unwillingToTestRadioButton.IsEnabled = !value;
                 submitButton.IsEnabled = !value;
                 cancelButton.IsEnabled = !value;
-                progress.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+                progress.IsVisible = value ? true : false;
             }
 
             cancelButton.Click += (_, _) => dialog.Close();
@@ -363,12 +359,12 @@ namespace WpfApp1
                 return string.Empty;
 
             var lines = new List<string>();
-            foreach (Block block in EdlLogTextBox.Document.Blocks)
+            foreach (Control block in EdlLogTextBox.Document.Blocks)
                 AppendEdlFlowBlockText(block, lines);
             return string.Join(Environment.NewLine, lines).Trim();
         }
 
-        private static void AppendEdlFlowBlockText(Block block, ICollection<string> lines)
+        private static void AppendEdlFlowBlockText(Control block, ICollection<string> lines)
         {
             switch (block)
             {
@@ -380,19 +376,15 @@ namespace WpfApp1
                 case BlockUIContainer container when container.Child != null:
                     AppendEdlUiElementText(container.Child, lines);
                     break;
-                case Section section:
-                    foreach (Block child in section.Blocks)
-                        AppendEdlFlowBlockText(child, lines);
-                    break;
                 default:
                     AddEdlFeedbackLine(
                         lines,
-                        new TextRange(block.ContentStart, block.ContentEnd).Text);
+                        TextRange.PlainText(block));
                     break;
             }
         }
 
-        private static void AppendEdlUiElementText(UIElement element, ICollection<string> lines)
+        private static void AppendEdlUiElementText(Control element, ICollection<string> lines)
         {
             switch (element)
             {
@@ -406,10 +398,10 @@ namespace WpfApp1
                     AppendEdlUiElementText(border.Child, lines);
                     return;
                 case WpfPanel panel:
-                    foreach (UIElement child in panel.Children)
+                    foreach (Control child in panel.Children)
                         AppendEdlUiElementText(child, lines);
                     return;
-                case ContentControl contentControl when contentControl.Content is UIElement child:
+                case ContentControl contentControl when contentControl.Content is Control child:
                     AppendEdlUiElementText(child, lines);
                     return;
                 case ContentControl contentControl when contentControl.Content != null:

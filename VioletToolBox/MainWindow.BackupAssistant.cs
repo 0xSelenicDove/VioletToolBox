@@ -4,29 +4,26 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows;
-using WpfButton = System.Windows.Controls.Button;
-using WpfTextBlock = System.Windows.Controls.TextBlock;
-using WpfProgressBar = System.Windows.Controls.ProgressBar;
-using WpfComboBox = System.Windows.Controls.ComboBox;
-using WpfComboBoxItem = System.Windows.Controls.ComboBoxItem;
-using WpfImage = System.Windows.Controls.Image;
-using WpfBorder = System.Windows.Controls.Border;
-using WpfGrid = System.Windows.Controls.Grid;
-using WpfWrapPanel = System.Windows.Controls.WrapPanel;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using WinFormsFolderBrowserDialog = System.Windows.Forms.FolderBrowserDialog;
-using WinFormsDialogResult = System.Windows.Forms.DialogResult;
-using WinFormsSaveFileDialog = System.Windows.Forms.SaveFileDialog;
-using WpfMessageBox = System.Windows.MessageBox;
-using WpfMessageBoxButton = System.Windows.MessageBoxButton;
-using WpfMessageBoxImage = System.Windows.MessageBoxImage;
-using WpfMessageBoxResult = System.Windows.MessageBoxResult;
+using WpfButton = Avalonia.Controls.Button;
+using WpfTextBlock = Avalonia.Controls.TextBlock;
+using WpfProgressBar = Avalonia.Controls.ProgressBar;
+using WpfComboBox = Avalonia.Controls.ComboBox;
+using WpfComboBoxItem = Avalonia.Controls.ComboBoxItem;
+using WpfImage = Avalonia.Controls.Image;
+using WpfBorder = Avalonia.Controls.Border;
+using WpfGrid = Avalonia.Controls.Grid;
+using WpfWrapPanel = Avalonia.Controls.WrapPanel;
+using WinFormsFolderBrowserDialog = WpfCompat.FolderBrowserDialog;
+using WinFormsDialogResult = WpfCompat.DialogResult;
+using WinFormsSaveFileDialog = WpfCompat.SaveFileDialog;
+using WpfMessageBox = WpfCompat.MessageBox;
+using WpfMessageBoxButton = WpfCompat.MessageBoxButton;
+using WpfMessageBoxImage = WpfCompat.MessageBoxImage;
+using WpfMessageBoxResult = WpfCompat.MessageBoxResult;
 
 namespace WpfApp1
 {
-    public partial class MainWindow : Window
+    public partial class MainWindow : WpfWindow
     {
         private const string PhonePhotoPath = "/sdcard/DCIM/Camera/";
         private static readonly string[] PhoneVideoPaths = new[]
@@ -47,7 +44,7 @@ namespace WpfApp1
 
         private string GetPreferredAdbPath()
         {
-            string adbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", "adb.exe");
+            string adbPath = MacTools.Find("adb");
             return File.Exists(adbPath) ? adbPath : "adb";
         }
 
@@ -55,7 +52,7 @@ namespace WpfApp1
         {
             HideAllViews();
             var backupAssistantView = this.FindName("BackupAssistantView") as WpfGrid;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Visible;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = true;
 
             try
             {
@@ -91,24 +88,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as WpfGrid;
             var violetDownloadView = this.FindName("VioletDownloadView") as WpfGrid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
         }
 
         private void BtnLoadImages_Click(object sender, RoutedEventArgs e)
@@ -266,7 +263,7 @@ namespace WpfApp1
             if (lblStatus != null) lblStatus.Text = $"开始预加载所有图片到内存（并发数：{threadCount}）...";
             if (progressBar != null)
             {
-                progressBar.Visibility = Visibility.Visible;
+                progressBar.IsVisible = true;
                 progressBar.Maximum = _phonePhotoFiles.Count;
                 progressBar.Value = 0;
             }
@@ -299,7 +296,7 @@ namespace WpfApp1
                                 successCount++;
                             }
 
-                            Dispatcher.Invoke(() => UpdateGalleryImage(fileName, image));
+                            UiDispatcher.Current.Invoke(() => UpdateGalleryImage(fileName, image));
                         }
                         else
                         {
@@ -317,7 +314,7 @@ namespace WpfApp1
                         }
                     }
 
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (progressBar != null) progressBar.Value++;
                         var total = successCount + failCount;
@@ -329,7 +326,7 @@ namespace WpfApp1
             });
 
             var totalTime = (DateTime.Now - startTime).TotalSeconds;
-            if (progressBar != null) progressBar.Visibility = Visibility.Collapsed;
+            if (progressBar != null) progressBar.IsVisible = false;
             _isPreloaded = true;
 
             if (btnLoadImages != null)
@@ -367,9 +364,9 @@ namespace WpfApp1
                     Width = 175,
                     Height = 175,
                     Margin = new Thickness(1),
-                    BorderBrush = System.Windows.Media.Brushes.LightGray,
+                    BorderBrush = Avalonia.Media.Brushes.LightGray,
                     BorderThickness = new Thickness(2),
-                    Background = System.Windows.Media.Brushes.WhiteSmoke,
+                    Background = Avalonia.Media.Brushes.WhiteSmoke,
                     Tag = fileName
                 };
 
@@ -379,8 +376,8 @@ namespace WpfApp1
                 {
                     Text = "加载中...",
                     FontSize = 14,
-                    Foreground = System.Windows.Media.Brushes.Gray,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    Foreground = Avalonia.Media.Brushes.Gray,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                     Tag = "loading"
                 };
@@ -389,11 +386,11 @@ namespace WpfApp1
                 {
                     Text = fileName.Length > 20 ? fileName.Substring(0, 17) + "..." : fileName,
                     FontSize = 10,
-                    Foreground = System.Windows.Media.Brushes.Gray,
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 240, 240, 240)),
+                    Foreground = Avalonia.Media.Brushes.Gray,
+                    Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(150, 240, 240, 240)),
                     Padding = new Thickness(5, 2, 5, 2),
                     VerticalAlignment = VerticalAlignment.Bottom,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                     TextAlignment = TextAlignment.Center
                 };
 
@@ -443,34 +440,34 @@ namespace WpfApp1
             {
                 Text = "✓",
                 FontSize = 40,
-                Foreground = System.Windows.Media.Brushes.White,
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(180, 0, 120, 215)),
+                Foreground = Avalonia.Media.Brushes.White,
+                Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(180, 0, 120, 215)),
                 Width = 60,
                 Height = 60,
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Top,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                 Margin = new Thickness(0, 5, 5, 0),
-                Visibility = Visibility.Collapsed,
+                IsVisible = false,
                 Tag = "checkmark"
             };
 
             var label = grid.Children.OfType<WpfTextBlock>().FirstOrDefault(t => t.Tag?.ToString() != "checkmark");
             if (label != null)
             {
-                label.Foreground = System.Windows.Media.Brushes.White;
-                label.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 0, 0, 0));
+                label.Foreground = Avalonia.Media.Brushes.White;
+                label.Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(150, 0, 0, 0));
             }
 
             grid.Children.Insert(0, img);
             grid.Children.Add(checkMark);
 
-            targetBorder.Background = System.Windows.Media.Brushes.White;
-            targetBorder.BorderBrush = System.Windows.Media.Brushes.Gray;
+            targetBorder.Background = Avalonia.Media.Brushes.White;
+            targetBorder.BorderBrush = Avalonia.Media.Brushes.Gray;
 
-            targetBorder.MouseLeftButtonDown += (s, e) =>
+            targetBorder.PointerPressed += (s, e) =>
             {
-                if (e.ClickCount == 1)
+                if (e.ClickCount() == 1)
                 {
                     ToggleImageSelection(fileName, targetBorder);
                     e.Handled = true;
@@ -505,13 +502,7 @@ namespace WpfApp1
                     if (ms.Length == 0) return null;
 
                     ms.Position = 0;
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.StreamSource = ms;
-                    bitmap.EndInit();
-                    bitmap.Freeze();
-                    return bitmap;
+                    return new BitmapImage(ms);
                 }
             }
             catch
@@ -534,14 +525,14 @@ namespace WpfApp1
             if (_selectedImages.Contains(fileName))
             {
                 _selectedImages.Remove(fileName);
-                checkMark.Visibility = Visibility.Collapsed;
-                border.BorderBrush = System.Windows.Media.Brushes.Gray;
+                checkMark.IsVisible = false;
+                border.BorderBrush = Avalonia.Media.Brushes.Gray;
             }
             else
             {
                 _selectedImages.Add(fileName);
-                checkMark.Visibility = Visibility.Visible;
-                border.BorderBrush = System.Windows.Media.Brushes.DodgerBlue;
+                checkMark.IsVisible = true;
+                border.BorderBrush = Avalonia.Media.Brushes.DodgerBlue;
             }
 
             if (btnBackup != null) btnBackup.IsEnabled = _selectedImages.Count > 0;
@@ -594,8 +585,8 @@ namespace WpfApp1
                     var checkMark = grid.Children.OfType<WpfTextBlock>().FirstOrDefault(t => t.Tag?.ToString() == "checkmark");
                     if (checkMark != null)
                     {
-                        checkMark.Visibility = Visibility.Visible;
-                        border.BorderBrush = System.Windows.Media.Brushes.DodgerBlue;
+                        checkMark.IsVisible = true;
+                        border.BorderBrush = Avalonia.Media.Brushes.DodgerBlue;
                     }
                 }
             }
@@ -625,8 +616,8 @@ namespace WpfApp1
                     var checkMark = grid.Children.OfType<WpfTextBlock>().FirstOrDefault(t => t.Tag?.ToString() == "checkmark");
                     if (checkMark != null)
                     {
-                        checkMark.Visibility = Visibility.Collapsed;
-                        border.BorderBrush = System.Windows.Media.Brushes.Gray;
+                        checkMark.IsVisible = false;
+                        border.BorderBrush = Avalonia.Media.Brushes.Gray;
                     }
                 }
             }
@@ -695,7 +686,7 @@ namespace WpfApp1
             if (btnBackup != null) btnBackup.IsEnabled = false;
             if (progressBar != null)
             {
-                progressBar.Visibility = Visibility.Visible;
+                progressBar.IsVisible = true;
                 progressBar.Maximum = selectedFiles.Count;
                 progressBar.Value = 0;
             }
@@ -750,7 +741,7 @@ namespace WpfApp1
                             failFiles.Add(fileName);
                         }
 
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             if (progressBar != null) progressBar.Value++;
                             if (lblStatus != null) lblStatus.Text = $"备份中：{fileName} ({progressBar.Value}/{selectedFiles.Count})";
@@ -759,7 +750,7 @@ namespace WpfApp1
                     catch
                     {
                         failFiles.Add(_currentMode == "photos" ? file : Path.GetFileName(file));
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             if (progressBar != null) progressBar.Value++;
                         });
@@ -767,7 +758,7 @@ namespace WpfApp1
                 }
             });
 
-            if (progressBar != null) progressBar.Visibility = Visibility.Collapsed;
+            if (progressBar != null) progressBar.IsVisible = false;
             if (btnBackup != null) btnBackup.IsEnabled = true;
 
             var itemTypeName = _currentMode == "photos" ? "图片" : "视频";
@@ -843,10 +834,10 @@ namespace WpfApp1
             if (btnBackup != null)
             {
                 btnBackup.Content = "💾 备份选中图片";
-                btnBackup.Visibility = Visibility.Visible;
+                btnBackup.IsVisible = true;
             }
             
-            if (btnRestoreContacts != null) btnRestoreContacts.Visibility = Visibility.Collapsed;
+            if (btnRestoreContacts != null) btnRestoreContacts.IsVisible = false;
             
             if (photoGallery != null)
             {
@@ -877,10 +868,10 @@ namespace WpfApp1
             if (btnBackup != null)
             {
                 btnBackup.Content = "💾 备份选中视频";
-                btnBackup.Visibility = Visibility.Visible;
+                btnBackup.IsVisible = true;
             }
             if (btnToggleSelectAll != null) btnToggleSelectAll.IsEnabled = false;
-            if (btnRestoreContacts != null) btnRestoreContacts.Visibility = Visibility.Collapsed;
+            if (btnRestoreContacts != null) btnRestoreContacts.IsVisible = false;
             
             if (photoGallery != null) photoGallery.Children.Clear();
             
@@ -903,12 +894,12 @@ namespace WpfApp1
                 btnLoadImages.Content = "📥 导出通讯录";
                 btnLoadImages.IsEnabled = true;
             }
-            if (btnBackup != null) btnBackup.Visibility = Visibility.Collapsed;
+            if (btnBackup != null) btnBackup.IsVisible = false;
             if (btnToggleSelectAll != null) btnToggleSelectAll.IsEnabled = false;
             
             if (btnRestoreContacts != null)
             {
-                btnRestoreContacts.Visibility = Visibility.Visible;
+                btnRestoreContacts.IsVisible = true;
                 btnRestoreContacts.IsEnabled = true;
             }
             
@@ -926,24 +917,24 @@ namespace WpfApp1
 
             if (btnNavPhotos != null)
             {
-                btnNavPhotos.Background = System.Windows.Media.Brushes.White;
-                btnNavPhotos.Foreground = System.Windows.Media.Brushes.Black;
+                btnNavPhotos.Background = Avalonia.Media.Brushes.White;
+                btnNavPhotos.Foreground = Avalonia.Media.Brushes.Black;
             }
             if (btnNavVideos != null)
             {
-                btnNavVideos.Background = System.Windows.Media.Brushes.White;
-                btnNavVideos.Foreground = System.Windows.Media.Brushes.Black;
+                btnNavVideos.Background = Avalonia.Media.Brushes.White;
+                btnNavVideos.Foreground = Avalonia.Media.Brushes.Black;
             }
             if (btnNavContacts != null)
             {
-                btnNavContacts.Background = System.Windows.Media.Brushes.White;
-                btnNavContacts.Foreground = System.Windows.Media.Brushes.Black;
+                btnNavContacts.Background = Avalonia.Media.Brushes.White;
+                btnNavContacts.Foreground = Avalonia.Media.Brushes.Black;
             }
 
             if (activeButton != null)
             {
-                activeButton.Background = System.Windows.Media.Brushes.DodgerBlue;
-                activeButton.Foreground = System.Windows.Media.Brushes.White;
+                activeButton.Background = Avalonia.Media.Brushes.DodgerBlue;
+                activeButton.Foreground = Avalonia.Media.Brushes.White;
             }
         }
 
@@ -967,13 +958,13 @@ namespace WpfApp1
 
             // 打开文件选择对话框
             string? vcfFilePath = null;
-            using (var ofd = new System.Windows.Forms.OpenFileDialog())
+            using (var ofd = new WpfCompat.OpenFileDialog())
             {
                 ofd.Title = "选择要恢复的通讯录文件";
                 ofd.Filter = "VCF 文件 (*.vcf)|*.vcf|所有文件 (*.*)|*.*";
-                ofd.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads";
+                ofd.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "/Downloads";
 
-                if (ofd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                if (ofd.ShowDialog() == true)
                 {
                     vcfFilePath = ofd.FileName;
                 }
@@ -993,7 +984,7 @@ namespace WpfApp1
             if (btnRestoreContacts != null) btnRestoreContacts.IsEnabled = false;
             if (progressBar != null)
             {
-                progressBar.Visibility = Visibility.Visible;
+                progressBar.IsVisible = true;
                 progressBar.IsIndeterminate = true;
             }
 
@@ -1024,7 +1015,7 @@ namespace WpfApp1
                 if (progressBar != null)
                 {
                     progressBar.IsIndeterminate = false;
-                    progressBar.Visibility = Visibility.Collapsed;
+                    progressBar.IsVisible = false;
                 }
                 if (btnRestoreContacts != null) btnRestoreContacts.IsEnabled = true;
             }
@@ -1092,10 +1083,10 @@ namespace WpfApp1
                     Width = 175,
                     Height = 175,
                     Margin = new Thickness(1),
-                    BorderBrush = System.Windows.Media.Brushes.Gray,
+                    BorderBrush = Avalonia.Media.Brushes.Gray,
                     BorderThickness = new Thickness(2),
-                    Background = System.Windows.Media.Brushes.White,
-                    Cursor = System.Windows.Input.Cursors.Hand
+                    Background = Avalonia.Media.Brushes.White,
+                    Cursor = WpfCompat.Cursors.Hand
                 };
 
                 var grid = new WpfGrid();
@@ -1112,15 +1103,15 @@ namespace WpfApp1
                 {
                     Text = "✓",
                     FontSize = 40,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(180, 0, 120, 215)),
+                    Foreground = Avalonia.Media.Brushes.White,
+                    Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(180, 0, 120, 215)),
                     Width = 60,
                     Height = 60,
                     TextAlignment = TextAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Top,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                     Margin = new Thickness(0, 5, 5, 0),
-                    Visibility = Visibility.Collapsed,
+                    IsVisible = false,
                     Tag = "checkmark"
                 };
 
@@ -1128,11 +1119,11 @@ namespace WpfApp1
                 {
                     Text = fileName.Length > 20 ? fileName.Substring(0, 17) + "..." : fileName,
                     FontSize = 10,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 0, 0, 0)),
+                    Foreground = Avalonia.Media.Brushes.White,
+                    Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(150, 0, 0, 0)),
                     Padding = new Thickness(5, 2, 5, 2),
                     VerticalAlignment = VerticalAlignment.Bottom,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                     TextAlignment = TextAlignment.Center
                 };
 
@@ -1141,9 +1132,9 @@ namespace WpfApp1
                 grid.Children.Add(label);
                 border.Child = grid;
 
-                border.MouseLeftButtonDown += (s, e) =>
+                border.PointerPressed += (s, e) =>
                 {
-                    if (e.ClickCount == 1)
+                    if (e.ClickCount() == 1)
                     {
                         ToggleImageSelection(fileName, border);
                         e.Handled = true;
@@ -1265,10 +1256,10 @@ namespace WpfApp1
                     Width = 175,
                     Height = 175,
                     Margin = new Thickness(1),
-                    BorderBrush = System.Windows.Media.Brushes.Gray,
+                    BorderBrush = Avalonia.Media.Brushes.Gray,
                     BorderThickness = new Thickness(2),
-                    Background = System.Windows.Media.Brushes.White,
-                    Cursor = System.Windows.Input.Cursors.Hand,
+                    Background = Avalonia.Media.Brushes.White,
+                    Cursor = WpfCompat.Cursors.Hand,
                     Tag = videoPath
                 };
 
@@ -1278,7 +1269,7 @@ namespace WpfApp1
                 {
                     Text = "🎬",
                     FontSize = 60,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 };
 
@@ -1286,15 +1277,15 @@ namespace WpfApp1
                 {
                     Text = "✓",
                     FontSize = 40,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(180, 0, 120, 215)),
+                    Foreground = Avalonia.Media.Brushes.White,
+                    Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(180, 0, 120, 215)),
                     Width = 60,
                     Height = 60,
                     TextAlignment = TextAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Top,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                     Margin = new Thickness(0, 5, 5, 0),
-                    Visibility = Visibility.Collapsed,
+                    IsVisible = false,
                     Tag = "checkmark"
                 };
 
@@ -1302,11 +1293,11 @@ namespace WpfApp1
                 {
                     Text = fileName.Length > 20 ? fileName.Substring(0, 17) + "..." : fileName,
                     FontSize = 10,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 0, 0, 0)),
+                    Foreground = Avalonia.Media.Brushes.White,
+                    Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(150, 0, 0, 0)),
                     Padding = new Thickness(5, 2, 5, 2),
                     VerticalAlignment = VerticalAlignment.Bottom,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                     TextAlignment = TextAlignment.Center
                 };
 
@@ -1315,9 +1306,9 @@ namespace WpfApp1
                 grid.Children.Add(label);
                 border.Child = grid;
 
-                border.MouseLeftButtonDown += (s, e) =>
+                border.PointerPressed += (s, e) =>
                 {
-                    if (e.ClickCount == 1)
+                    if (e.ClickCount() == 1)
                     {
                         ToggleVideoSelection(videoPath, border);
                         e.Handled = true;
@@ -1346,14 +1337,14 @@ namespace WpfApp1
             if (_selectedImages.Contains(videoPath))
             {
                 _selectedImages.Remove(videoPath);
-                checkMark.Visibility = Visibility.Collapsed;
-                border.BorderBrush = System.Windows.Media.Brushes.Gray;
+                checkMark.IsVisible = false;
+                border.BorderBrush = Avalonia.Media.Brushes.Gray;
             }
             else
             {
                 _selectedImages.Add(videoPath);
-                checkMark.Visibility = Visibility.Visible;
-                border.BorderBrush = System.Windows.Media.Brushes.DodgerBlue;
+                checkMark.IsVisible = true;
+                border.BorderBrush = Avalonia.Media.Brushes.DodgerBlue;
             }
 
             if (btnBackup != null) btnBackup.IsEnabled = _selectedImages.Count > 0;
@@ -1393,14 +1384,14 @@ namespace WpfApp1
             }
 
             string? savePath = null;
-            using (var sfd = new System.Windows.Forms.SaveFileDialog())
+            using (var sfd = new WpfCompat.SaveFileDialog())
             {
                 sfd.Title = "选择通讯录保存位置";
                 sfd.Filter = "VCF 文件 (*.vcf)|*.vcf";
                 sfd.FileName = "contacts.vcf";
-                sfd.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads";
+                sfd.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "/Downloads";
 
-                if (sfd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                if (sfd.ShowDialog() == true)
                 {
                     savePath = sfd.FileName;
                 }
@@ -1414,7 +1405,7 @@ namespace WpfApp1
 
             if (progressBar != null)
             {
-                progressBar.Visibility = Visibility.Visible;
+                progressBar.IsVisible = true;
                 progressBar.IsIndeterminate = true;
             }
 
@@ -1462,7 +1453,7 @@ namespace WpfApp1
                 if (progressBar != null)
                 {
                     progressBar.IsIndeterminate = false;
-                    progressBar.Visibility = Visibility.Collapsed;
+                    progressBar.IsVisible = false;
                 }
                 if (btnLoadImages != null) btnLoadImages.IsEnabled = true;
             }
@@ -1706,8 +1697,8 @@ namespace WpfApp1
                 {
                     Text = "未找到联系人",
                     FontSize = 16,
-                    Foreground = System.Windows.Media.Brushes.Gray,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    Foreground = Avalonia.Media.Brushes.Gray,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 photoGallery.Children.Add(emptyText);
@@ -1721,33 +1712,33 @@ namespace WpfApp1
                     Width = 350,
                     Height = 80,
                     Margin = new Thickness(5),
-                    BorderBrush = System.Windows.Media.Brushes.LightGray,
+                    BorderBrush = Avalonia.Media.Brushes.LightGray,
                     BorderThickness = new Thickness(1),
-                    Background = System.Windows.Media.Brushes.White,
+                    Background = Avalonia.Media.Brushes.White,
                     Padding = new Thickness(15, 10, 15, 10)
                 };
 
                 var grid = new WpfGrid();
-                grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                grid.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                grid.RowDefinitions.Add(new Avalonia.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
                 var nameText = new WpfTextBlock
                 {
                     Text = contact.Name,
                     FontSize = 16,
-                    FontWeight = FontWeights.Bold,
+                    FontWeight = FontWeight.Bold,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                System.Windows.Controls.Grid.SetRow(nameText, 0);
+                Avalonia.Controls.Grid.SetRow(nameText, 0);
 
                 var phoneText = new WpfTextBlock
                 {
                     Text = contact.Phone,
                     FontSize = 14,
-                    Foreground = System.Windows.Media.Brushes.Gray,
+                    Foreground = Avalonia.Media.Brushes.Gray,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                System.Windows.Controls.Grid.SetRow(phoneText, 1);
+                Avalonia.Controls.Grid.SetRow(phoneText, 1);
 
                 grid.Children.Add(nameText);
                 grid.Children.Add(phoneText);

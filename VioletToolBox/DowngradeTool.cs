@@ -342,7 +342,7 @@ rwIDAQAB
 
         private string GetAdbPath()
         {
-            string adbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "platform-tools", "adb.exe");
+            string adbPath = MacTools.Find("adb");
             return File.Exists(adbPath) ? adbPath : "adb";
         }
 
@@ -710,7 +710,7 @@ rwIDAQAB
 
             if (installApkBeforeQuery || !assistantIsInstalled)
             {
-                string apk = apkPath ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OTA_113.apk");
+                string apk = apkPath ?? Path.Combine(AppPaths.Resources, "OTA_113.apk");
                 if (File.Exists(apk))
                 {
                     Print(installApkBeforeQuery
@@ -843,7 +843,7 @@ rwIDAQAB
             }
             else
             {
-                Print("  ⚠ 未找到 aria2c.exe，将使用单连接兼容下载");
+                Print("  ⚠ 未找到 aria2c，将使用单连接兼容下载");
             }
 
             OnDownloadProgress?.Invoke(0, 0, "正在切换单连接兼容下载...");

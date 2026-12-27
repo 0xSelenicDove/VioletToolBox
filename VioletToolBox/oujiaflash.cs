@@ -12,21 +12,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
-using Microsoft.Win32;
-using SharpVectors.Converters;
 using SmartTool;
 using test1;
 using OPFlashTool.Services;
 using IOPath = System.IO.Path;
 using IOFile = System.IO.File;
-using MediaColor = System.Windows.Media.Color;
-using WpfCursors = System.Windows.Input.Cursors;
+using MediaColor = Avalonia.Media.Color;
+using WpfCursors = WpfCompat.Cursors;
 
 namespace WpfApp1
 {
@@ -131,12 +123,12 @@ namespace WpfApp1
                 }
                 
                 // 更新DataGrid
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     OugaPartitionTableDataGrid.ItemsSource = new ObservableCollection<PartitionInfo>(partitionList);
                     
                     // 自动全选所有分区
-                    if (OugaPartitionTableDataGrid.ItemsSource is ObservableCollection<PartitionInfo> partitions)
+                    if (OugaPartitionTableDataGrid.SourceItems() is ObservableCollection<PartitionInfo> partitions)
                     {
                         foreach (var partition in partitions)
                         {
@@ -144,13 +136,13 @@ namespace WpfApp1
                         }
                         
                         // 更新全选复选框状态
-                        var selectAllCheckBox = this.FindName("SelectAllCheckBox") as System.Windows.Controls.CheckBox;
+                        var selectAllCheckBox = this.FindName("SelectAllCheckBox") as Avalonia.Controls.CheckBox;
                         if (selectAllCheckBox != null)
                         {
                             selectAllCheckBox.IsChecked = true;
                         }
                         
-                        OugaPartitionTableDataGrid.Items.Refresh();
+                        OugaPartitionTableDataGrid.RefreshItems();
                     }
                 });
                 
@@ -173,31 +165,27 @@ namespace WpfApp1
 
         private void OugaPartitionSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (sender is not System.Windows.Controls.TextBox searchTextBox ||
+            if (sender is not Avalonia.Controls.TextBox searchTextBox ||
                 OugaPartitionTableDataGrid?.ItemsSource == null)
             {
                 return;
             }
 
             string keyword = searchTextBox.Text.Trim();
-            System.ComponentModel.ICollectionView view =
-                System.Windows.Data.CollectionViewSource.GetDefaultView(
-                    OugaPartitionTableDataGrid.ItemsSource);
-            view.Filter = string.IsNullOrWhiteSpace(keyword)
+            OugaPartitionTableDataGrid.SetFilter(string.IsNullOrWhiteSpace(keyword)
                 ? null
                 : item => item is PartitionInfo partition &&
                           partition.PartitionName.Contains(
                               keyword,
-                              StringComparison.OrdinalIgnoreCase);
-            view.Refresh();
+                              StringComparison.OrdinalIgnoreCase));
         }
 
         private void OugaPartitionSearchTextBox_KeyDown(
             object sender,
-            System.Windows.Input.KeyEventArgs e)
+            Avalonia.Input.KeyEventArgs e)
         {
-            if (e.Key == System.Windows.Input.Key.Escape &&
-                sender is System.Windows.Controls.TextBox searchTextBox &&
+            if (e.Key == Avalonia.Input.Key.Escape &&
+                sender is Avalonia.Controls.TextBox searchTextBox &&
                 !string.IsNullOrEmpty(searchTextBox.Text))
             {
                 searchTextBox.Clear();
@@ -238,28 +226,28 @@ namespace WpfApp1
 
         private void BinUrlTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
-            System.Windows.Controls.TextBox? textBox = sender as System.Windows.Controls.TextBox;
+            Avalonia.Controls.TextBox? textBox = sender as Avalonia.Controls.TextBox;
             if (textBox != null && textBox.Text == textBox.Tag?.ToString())
             {
                 textBox.Text = "";
-                textBox.Foreground = System.Windows.Media.Brushes.Black;
+                textBox.Foreground = Avalonia.Media.Brushes.Black;
             }
         }
 
         private void BinUrlTextBox_LostFocus(object sender, RoutedEventArgs e)
         {
-            System.Windows.Controls.TextBox? textBox = sender as System.Windows.Controls.TextBox;
+            Avalonia.Controls.TextBox? textBox = sender as Avalonia.Controls.TextBox;
             if (textBox != null && string.IsNullOrWhiteSpace(textBox.Text))
             {
                 textBox.Text = textBox.Tag?.ToString();
-                textBox.Foreground = System.Windows.Media.Brushes.Gray;
+                textBox.Foreground = Avalonia.Media.Brushes.Gray;
             }
         }
 
         private void PayloadPartitionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             // 检查是否选择了云解包方案
-            if (sender is System.Windows.Controls.ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
+            if (sender is Avalonia.Controls.ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
             {
                 string selectedContent = GetRawLocalizedContent(selectedItem) ?? "";
                 if (selectedContent == "云解包方案-从云端提取线刷文件")
@@ -480,13 +468,13 @@ namespace WpfApp1
                     return;
                 }
 
-                var folderDialog = new System.Windows.Forms.FolderBrowserDialog()
+                var folderDialog = new WpfCompat.FolderBrowserDialog()
                 {
                     Description = "选择云解包文件的保存路径",
                     ShowNewFolderButton = true
                 };
 
-                if (folderDialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                if (folderDialog.ShowDialog() != WpfCompat.DialogResult.OK)
                 {
                     AppendOugaFlashParagraphLog("用户取消了文件夹选择", "Yellow");
                     return;
@@ -537,7 +525,7 @@ namespace WpfApp1
 
         }
 
-        private void OugaFlashStopPanel_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void OugaFlashStopPanel_PreviewMouseLeftButtonDown(object sender, PointerEventArgs e)
         {
             if (sender is StackPanel stackPanel && stackPanel.RenderTransform is ScaleTransform scaleTransform)
             {
@@ -547,7 +535,7 @@ namespace WpfApp1
             }
         }
 
-        private void OugaFlashStopPanel_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void OugaFlashStopPanel_PreviewMouseLeftButtonUp(object sender, PointerEventArgs e)
         {
             if (sender is StackPanel stackPanel && stackPanel.RenderTransform is ScaleTransform scaleTransform)
             {
@@ -616,13 +604,13 @@ namespace WpfApp1
     {
         return color.ToLowerInvariant() switch
         {
-            "red" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38)),
-            "orange" or "yellow" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6)),
-            "green" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74)),
-            "blue" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235)),
-            "purple" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(124, 58, 237)),
-            "gray" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139)),
-            _ => new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85))
+            "red" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 38, 38)),
+            "orange" or "yellow" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(217, 119, 6)),
+            "green" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(22, 163, 74)),
+            "blue" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(37, 99, 235)),
+            "purple" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(124, 58, 237)),
+            "gray" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(100, 116, 139)),
+            _ => new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 65, 85))
         };
     }
 
@@ -630,7 +618,7 @@ namespace WpfApp1
     {
         paragraph.Inlines.Add(new Run($"[{DateTime.Now:HH:mm:ss} ] ")
         {
-            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184))
+            Foreground = new SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184))
         });
     }
 
@@ -650,7 +638,7 @@ namespace WpfApp1
                 paragraph.Inlines.Add(new Run(tagMatch.Groups["tag"].Value)
                 {
                     Foreground = GetOugaFlashLogBrush("Purple"),
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
                 value = tagMatch.Groups["body"].Value;
             }
@@ -659,15 +647,15 @@ namespace WpfApp1
         paragraph.Inlines.Add(new Run(value)
         {
             Foreground = GetOugaFlashLogBrush(color),
-            FontWeight = emphasized ? FontWeights.Bold : FontWeights.Normal
+            FontWeight = emphasized ? FontWeight.Bold : FontWeight.Normal
         });
     }
 
     private void AppendOugaFlashParagraphLog(string message, string color = "Black")
     {
-        if (!Dispatcher.CheckAccess())
+        if (!UiDispatcher.Current.CheckAccess())
         {
-            Dispatcher.Invoke(() => AppendOugaFlashParagraphLog(message, color));
+            UiDispatcher.Current.Invoke(() => AppendOugaFlashParagraphLog(message, color));
             return;
         }
 
@@ -691,9 +679,9 @@ namespace WpfApp1
 
     private void AppendOugaFlashPayloadExportLog(string message)
     {
-        if (!Dispatcher.CheckAccess())
+        if (!UiDispatcher.Current.CheckAccess())
         {
-            Dispatcher.Invoke(() => AppendOugaFlashPayloadExportLog(message));
+            UiDispatcher.Current.Invoke(() => AppendOugaFlashPayloadExportLog(message));
             return;
         }
 
@@ -722,9 +710,9 @@ namespace WpfApp1
 
     private void AppendOugaFlashExtractStart(string text)
     {
-        if (!Dispatcher.CheckAccess())
+        if (!UiDispatcher.Current.CheckAccess())
         {
-            Dispatcher.Invoke(() => AppendOugaFlashExtractStart(text));
+            UiDispatcher.Current.Invoke(() => AppendOugaFlashExtractStart(text));
             return;
         }
 
@@ -738,9 +726,9 @@ namespace WpfApp1
 
     private void AppendOugaFlashExtractOk()
     {
-        if (!Dispatcher.CheckAccess())
+        if (!UiDispatcher.Current.CheckAccess())
         {
-            Dispatcher.Invoke(AppendOugaFlashExtractOk);
+            UiDispatcher.Current.Invoke(AppendOugaFlashExtractOk);
             return;
         }
 
@@ -758,9 +746,9 @@ namespace WpfApp1
 
     private void AppendOugaFlashExtractFail(string text = "失败")
     {
-        if (!Dispatcher.CheckAccess())
+        if (!UiDispatcher.Current.CheckAccess())
         {
-            Dispatcher.Invoke(() => AppendOugaFlashExtractFail(text));
+            UiDispatcher.Current.Invoke(() => AppendOugaFlashExtractFail(text));
             return;
         }
 
@@ -829,7 +817,7 @@ namespace WpfApp1
             if (availableSpaceGB < 20)
             {
                 // 显示警告对话框
-                MessageBoxResult result = System.Windows.MessageBox.Show(
+                MessageBoxResult result = WpfCompat.MessageBox.Show(
                     $"警告：目标磁盘可用空间仅有 {availableSpaceGB} GB，建议预留 20 GB 以上的磁盘空间\n\n" +
                     "继续解包可能导致解包不完全，存在变砖风险。\n\n" +
                     "建议清理磁盘空间后再进行解包操作。\n\n" +
@@ -942,7 +930,7 @@ namespace WpfApp1
             UpdateTransferRateText("完成");
             AppendOugaFlashParagraphLog("Payload解包成功！", "Green");
             AppendOugaFlashParagraphLog($"解包完成，文件保存在: {outputPath}", "Green");
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 FolderPathTextBox.Text = outputPath;
                 LoadPartitionsFromFolder(outputPath);
@@ -1033,13 +1021,13 @@ namespace WpfApp1
 
         private void SelectFolderButton_Click(object sender, RoutedEventArgs e)
         {
-            var folderDialog = new System.Windows.Forms.FolderBrowserDialog
+            var folderDialog = new WpfCompat.FolderBrowserDialog
             {
                 Description = "请选择包含镜像文件的文件夹",
                 ShowNewFolderButton = false
             };
 
-            if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (folderDialog.ShowDialog() == WpfCompat.DialogResult.OK)
             {
                 string selectedPath = folderDialog.SelectedPath;
                 
@@ -1215,13 +1203,13 @@ namespace WpfApp1
 
         private void AfterSalesSelectFolderButton_Click(object sender, RoutedEventArgs e)
         {
-            var folderDialog = new System.Windows.Forms.FolderBrowserDialog
+            var folderDialog = new WpfCompat.FolderBrowserDialog
             {
                 Description = "请选择一个散包文件夹",
                 ShowNewFolderButton = false
             };
 
-            if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (folderDialog.ShowDialog() == WpfCompat.DialogResult.OK)
             {
                 string selectedPath = folderDialog.SelectedPath;
 
@@ -1233,7 +1221,7 @@ namespace WpfApp1
                     return;
                 }
 
-                var textBox = this.FindName("AfterSalesFlashPackTextBox") as System.Windows.Controls.TextBox;
+                var textBox = this.FindName("AfterSalesFlashPackTextBox") as Avalonia.Controls.TextBox;
                 if (textBox != null)
                 {
                     textBox.Text = selectedPath;
@@ -1242,20 +1230,20 @@ namespace WpfApp1
             }
         }
 
-        private void AfterSalesFlashPackTextBox_PreviewDragOver(object sender, System.Windows.DragEventArgs e)
+        private void AfterSalesFlashPackTextBox_PreviewDragOver(object sender, Avalonia.Input.DragEventArgs e)
         {
-            if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+            if (e.Data.GetDataPresent(WpfCompat.DataFormats.FileDrop))
             {
-                e.Effects = System.Windows.DragDropEffects.Copy;
+                e.DragEffects = Avalonia.Input.DragDropEffects.Copy;
                 e.Handled = true;
             }
         }
 
-        private void AfterSalesFlashPackTextBox_Drop(object sender, System.Windows.DragEventArgs e)
+        private void AfterSalesFlashPackTextBox_Drop(object sender, Avalonia.Input.DragEventArgs e)
         {
-            if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+            if (e.Data.GetDataPresent(WpfCompat.DataFormats.FileDrop))
             {
-                string[] files = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
+                string[] files = (string[])e.Data.GetData(WpfCompat.DataFormats.FileDrop);
                 if (files != null && files.Length > 0)
                 {
                     string path = files[0];
@@ -1269,7 +1257,7 @@ namespace WpfApp1
                             return;
                         }
 
-                        var textBox = sender as System.Windows.Controls.TextBox;
+                        var textBox = sender as Avalonia.Controls.TextBox;
                         if (textBox != null)
                         {
                             textBox.Text = path;
@@ -1282,7 +1270,7 @@ namespace WpfApp1
 
         private string GetFlashProgressFilePath()
         {
-            string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string programDirectory = AppPaths.Data;
             return Path.Combine(programDirectory, "flash_progress.txt");
         }
 
@@ -1403,13 +1391,13 @@ namespace WpfApp1
             try
             {
                 var fullPackageCheckBox =
-                    this.FindName("FullPackageModeCheckBox") as System.Windows.Controls.CheckBox;
+                    this.FindName("FullPackageModeCheckBox") as Avalonia.Controls.CheckBox;
                 var afterSalesCheckBox =
-                    this.FindName("AfterSalesPackageModeCheckBox") as System.Windows.Controls.CheckBox;
+                    this.FindName("AfterSalesPackageModeCheckBox") as Avalonia.Controls.CheckBox;
                 var standardFlashContent = this.FindName("StandardFlashContent") as Grid;
                 var afterSalesContent = this.FindName("AfterSalesContent") as Grid;
                 var partitionTableValidationSettingPanel =
-                    this.FindName("PartitionTableValidationSettingPanel") as FrameworkElement;
+                    this.FindName("PartitionTableValidationSettingPanel") as Control;
 
                 if (fullPackageCheckBox != null)
                 {
@@ -1423,21 +1411,21 @@ namespace WpfApp1
 
                 if (standardFlashContent != null)
                 {
-                    standardFlashContent.Visibility = useAfterSalesMode
-                        ? Visibility.Collapsed
-                        : Visibility.Visible;
+                    standardFlashContent.IsVisible = useAfterSalesMode
+                        ? false
+                        : true;
                 }
 
                 if (afterSalesContent != null)
                 {
-                    afterSalesContent.Visibility = useAfterSalesMode
-                        ? Visibility.Visible
-                        : Visibility.Collapsed;
+                    afterSalesContent.IsVisible = useAfterSalesMode
+                        ? true
+                        : false;
                 }
 
                 if (partitionTableValidationSettingPanel != null)
                 {
-                    partitionTableValidationSettingPanel.Visibility = Visibility.Visible;
+                    partitionTableValidationSettingPanel.IsVisible = true;
                     partitionTableValidationSettingPanel.IsEnabled = !useAfterSalesMode;
                 }
             }
@@ -1460,7 +1448,7 @@ namespace WpfApp1
             }
 
             var afterSalesCheckBox =
-                this.FindName("AfterSalesPackageModeCheckBox") as System.Windows.Controls.CheckBox;
+                this.FindName("AfterSalesPackageModeCheckBox") as Avalonia.Controls.CheckBox;
             if (afterSalesCheckBox?.IsChecked != true)
             {
                 ApplyOugaPackageModeSelection(useAfterSalesMode: false);
@@ -1480,7 +1468,7 @@ namespace WpfApp1
             }
 
             var fullPackageCheckBox =
-                this.FindName("FullPackageModeCheckBox") as System.Windows.Controls.CheckBox;
+                this.FindName("FullPackageModeCheckBox") as Avalonia.Controls.CheckBox;
             if (fullPackageCheckBox?.IsChecked != true)
             {
                 ApplyOugaPackageModeSelection(useAfterSalesMode: true);
@@ -1501,10 +1489,10 @@ namespace WpfApp1
             {
                 var enabledCheckBox =
                     this.FindName("PartitionTableValidationEnabledCheckBox")
-                        as System.Windows.Controls.CheckBox;
+                        as Avalonia.Controls.CheckBox;
                 var disabledCheckBox =
                     this.FindName("PartitionTableValidationDisabledCheckBox")
-                        as System.Windows.Controls.CheckBox;
+                        as Avalonia.Controls.CheckBox;
 
                 if (enabledCheckBox != null)
                 {
@@ -1540,7 +1528,7 @@ namespace WpfApp1
 
             var disabledCheckBox =
                 this.FindName("PartitionTableValidationDisabledCheckBox")
-                    as System.Windows.Controls.CheckBox;
+                    as Avalonia.Controls.CheckBox;
             if (disabledCheckBox?.IsChecked != true)
             {
                 ApplyOugaPartitionTableValidationSelection(isEnabled: true);
@@ -1565,7 +1553,7 @@ namespace WpfApp1
 
             var enabledCheckBox =
                 this.FindName("PartitionTableValidationEnabledCheckBox")
-                    as System.Windows.Controls.CheckBox;
+                    as Avalonia.Controls.CheckBox;
             if (enabledCheckBox?.IsChecked != true)
             {
                 ApplyOugaPartitionTableValidationSelection(isEnabled: false);
@@ -1671,7 +1659,7 @@ namespace WpfApp1
         private bool ValidateOujiaFlashSourceBeforeStart()
         {
             List<PartitionInfo> partitions =
-                (OugaPartitionTableDataGrid.ItemsSource as IEnumerable<PartitionInfo>)
+                (OugaPartitionTableDataGrid.SourceItems() as IEnumerable<PartitionInfo>)
                 ?.ToList() ?? new List<PartitionInfo>();
             if (partitions.Count == 0)
             {
@@ -1758,7 +1746,7 @@ namespace WpfApp1
                 _isOugaFlashTaskRunning = true;
                 _ougaFlashStopRequested = false;
                 BeginOugaFlashPartitionResultTracking();
-                OugaFlashOverlay.Visibility = Visibility.Visible;
+                OugaFlashOverlay.IsVisible = true;
                 OugaPartitionTableDataGrid.IsEnabled = false;
                 _flashElapsedTimer?.Stop();
                 _flashStartTime = DateTime.UtcNow;
@@ -1811,7 +1799,7 @@ namespace WpfApp1
             finally
             {
                 _flashElapsedTimer?.Stop();
-                OugaFlashOverlay.Visibility = Visibility.Collapsed;
+                OugaFlashOverlay.IsVisible = false;
                 OugaPartitionTableDataGrid.IsEnabled = true;
 
                 LogOugaFlashPartitionResultSummary();
@@ -2419,7 +2407,7 @@ namespace WpfApp1
             additionalImages =
                 new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             string tmpDirectory =
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp");
+                Path.Combine(AppPaths.Data, "tmp");
             var missingImages = new List<string>();
 
             foreach (string partitionName in new[] { "my_company", "my_preload" })
@@ -2860,7 +2848,7 @@ namespace WpfApp1
                 long total = Math.Min(
                     bytesBeforeImage + scaledBytes,
                     plan.TotalBytes);
-                Dispatcher.BeginInvoke(
+                UiDispatcher.Current.BeginInvoke(
                     DispatcherPriority.Background,
                     new Action(() =>
                     {
@@ -2944,14 +2932,14 @@ namespace WpfApp1
             if (cancelPureFastbootdAutoReboot)
             {
                 _activeOujiaFlashSession!.AutoRebootCancelledForPartitionFailure = true;
-                Dispatcher.Invoke(() => AutoRebootOugaCheckBox.IsChecked = false);
+                UiDispatcher.Current.Invoke(() => AutoRebootOugaCheckBox.IsChecked = false);
             }
 
             string fastbootPath = GetOugaFastbootExecutablePath();
             if (string.IsNullOrWhiteSpace(fastbootPath) || !File.Exists(fastbootPath))
             {
                 MarkOujiaFlashFailure(
-                    "收尾操作时缺少fastboot.exe",
+                    "收尾操作时缺少fastboot",
                     fatal: true);
                 return;
             }
@@ -3062,7 +3050,7 @@ namespace WpfApp1
                     MarkOujiaFlashFailure("自动重启设备失败");
                 }
 
-                LogStepBegin("结束fastboot.exe进程");
+                LogStepBegin("结束fastboot进程");
                 await Task.Delay(3000);
                 await KillAllFastbootProcesses();
                 LogStepEndOk();
@@ -3083,7 +3071,7 @@ namespace WpfApp1
         private List<PartitionInfo> GetSelectedPartitions()
         {
             var selectedPartitions = new List<PartitionInfo>();
-            if (OugaPartitionTableDataGrid.ItemsSource is IEnumerable<PartitionInfo> partitionInfos)
+            if (OugaPartitionTableDataGrid.SourceItems() is IEnumerable<PartitionInfo> partitionInfos)
             {
                 selectedPartitions = partitionInfos.Where(p => p.IsSelected).ToList();
             }
@@ -3281,7 +3269,7 @@ namespace WpfApp1
                 AppendOugaFastbootFailureOutput(wipeResult.Output);
             }
 
-            string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string programDirectory = AppPaths.Data;
             string miscFilePath = Path.Combine(programDirectory, "tmp", "misc.img");
             bool miscSuccess = true;
             if (File.Exists(miscFilePath))
@@ -3303,10 +3291,7 @@ namespace WpfApp1
 
         private string GetOugaFastbootExecutablePath()
         {
-            string bundledPath = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "platform-tools",
-                "fastboot.exe");
+            string bundledPath = MacTools.Find("fastboot");
             return File.Exists(bundledPath) ? bundledPath : GetFastbootPath();
         }
 
@@ -3364,7 +3349,7 @@ namespace WpfApp1
         {
             Paragraph? paragraph = null;
             Run? resultRun = null;
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -3375,7 +3360,7 @@ namespace WpfApp1
                 resultRun = new Run($"{timeoutSeconds}s")
                 {
                     Foreground = GetOugaFlashLogBrush("Blue"),
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 };
                 paragraph.Inlines.Add(resultRun);
                 OugaFlashLogTextBox.Document.Blocks.Add(paragraph);
@@ -3389,22 +3374,22 @@ namespace WpfApp1
             string result,
             bool success)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 resultRun.Text = result;
                 resultRun.Foreground = GetOugaFlashLogBrush(success ? "Green" : "Red");
-                resultRun.FontWeight = FontWeights.Bold;
+                resultRun.FontWeight = FontWeight.Bold;
                 OugaFlashLogTextBox.ScrollToEnd();
             });
         }
 
         private void UpdateOugaDeviceWaitLog(Run resultRun, string result)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 resultRun.Text = result;
                 resultRun.Foreground = GetOugaFlashLogBrush("Blue");
-                resultRun.FontWeight = FontWeights.SemiBold;
+                resultRun.FontWeight = FontWeight.SemiBold;
                 OugaFlashLogTextBox.ScrollToEnd();
             });
         }
@@ -3527,7 +3512,7 @@ namespace WpfApp1
         {
             Paragraph? paragraph = null;
             Run? countdownRun = null;
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -3535,7 +3520,7 @@ namespace WpfApp1
                 countdownRun = new Run($"{timeoutSeconds}s")
                 {
                     Foreground = GetOugaFlashLogBrush("Blue"),
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 };
                 paragraph.Inlines.Add(countdownRun);
                 OugaFlashLogTextBox.Document.Blocks.Add(paragraph);
@@ -3869,13 +3854,13 @@ namespace WpfApp1
 
         private bool ShowOujiaIncompletePackageConfirmationDialog()
         {
-            if (!Dispatcher.CheckAccess())
+            if (!UiDispatcher.Current.CheckAccess())
             {
-                return Dispatcher.Invoke(
+                return UiDispatcher.Current.Invoke(
                     ShowOujiaIncompletePackageConfirmationDialog);
             }
 
-            var dialog = new Window
+            var dialog = new WpfWindow
             {
                 Title = "刷机包完整性提示",
                 Owner = this,
@@ -3884,8 +3869,8 @@ namespace WpfApp1
                 ResizeMode = ResizeMode.NoResize,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ShowInTaskbar = false,
-                Background = System.Windows.Media.Brushes.White,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI")
+                Background = Avalonia.Media.Brushes.White,
+                FontFamily = new Avalonia.Media.FontFamily("Microsoft YaHei UI")
             };
 
             var root = new StackPanel
@@ -3896,7 +3881,7 @@ namespace WpfApp1
             {
                 Text = "识别到刷机包可能不完整",
                 FontSize = 17,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(38, 49, 66)),
                 Margin = new Thickness(0, 0, 0, 12)
             });
@@ -3932,29 +3917,29 @@ namespace WpfApp1
 
             var buttonPanel = new StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                 Margin = new Thickness(0, 20, 0, 0)
             };
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消刷入",
                 Width = 88,
                 Height = 32,
                 Margin = new Thickness(0, 0, 10, 0),
-                Background = System.Windows.Media.Brushes.White,
+                Background = Avalonia.Media.Brushes.White,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(71, 85, 105)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(203, 213, 225)),
                 IsCancel = true
             };
-            var continueButton = new System.Windows.Controls.Button
+            var continueButton = new Avalonia.Controls.Button
             {
                 Content = "继续刷入",
                 Width = 98,
                 Height = 32,
                 Background = new SolidColorBrush(MediaColor.FromRgb(184, 118, 221)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(184, 118, 221)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Foreground = Avalonia.Media.Brushes.White,
                 IsDefault = true
             };
             cancelButton.Click += (_, _) => dialog.DialogResult = false;
@@ -4431,7 +4416,7 @@ namespace WpfApp1
         {
             if (string.IsNullOrWhiteSpace(fastbootPath) || !File.Exists(fastbootPath))
             {
-                return (false, "fastboot.exe不存在");
+                return (false, "fastboot不存在");
             }
 
             string finalArguments = BuildOugaFastbootArguments(deviceSerial, arguments);
@@ -4548,7 +4533,7 @@ namespace WpfApp1
                 .ToList();
             if (lines.Count == 0) return;
 
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 foreach (string line in lines)
                 {
@@ -4631,8 +4616,8 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                string fastbootPath = MacTools.Find("fastboot");
                 string command = "devices";
                 
                 ProcessStartInfo startInfo = new ProcessStartInfo
@@ -4673,11 +4658,11 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                // 在FBD模式中使用flash文件夹中的fastboot.exe
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                // 在FBD模式中使用flash文件夹中的fastboot
+                string fastbootPath = MacTools.Find("fastboot");
                 
-                // 如果flash文件夹中没有fastboot.exe，使用GetFastbootPath方法获取路径
+                // 如果flash文件夹中没有fastboot，使用GetFastbootPath方法获取路径
                 if (!File.Exists(fastbootPath))
                 {
                     fastbootPath = GetFastbootPath();
@@ -4727,8 +4712,8 @@ namespace WpfApp1
         {
                     string? selectedSlot = null;
             
-            Dispatcher.Invoke(() => {
-                var window = new Window
+            UiDispatcher.Current.Invoke(() => {
+                var window = new WpfWindow
                 {
                     Title = "选择启动槽位",
                     Width = 350,
@@ -4736,7 +4721,7 @@ namespace WpfApp1
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     ResizeMode = ResizeMode.NoResize,
                     Owner = this,
-                    Background = System.Windows.Media.Brushes.White
+                    Background = Avalonia.Media.Brushes.White
                 };
                 
                 var stackPanel = new StackPanel { Margin = new Thickness(20) };
@@ -4748,14 +4733,14 @@ namespace WpfApp1
                     FontSize = 14
                 };
                 
-                var radioPanel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-                var radioA = new System.Windows.Controls.RadioButton { Content = "A 槽位", GroupName = "Slots", IsChecked = true, Margin = new Thickness(0,0,20,0), FontSize = 14 };
-                var radioB = new System.Windows.Controls.RadioButton { Content = "B 槽位", GroupName = "Slots", FontSize = 14 };
+                var radioPanel = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+                var radioA = new Avalonia.Controls.RadioButton { Content = "A 槽位", GroupName = "Slots", IsChecked = true, Margin = new Thickness(0,0,20,0), FontSize = 14 };
+                var radioB = new Avalonia.Controls.RadioButton { Content = "B 槽位", GroupName = "Slots", FontSize = 14 };
                 radioPanel.Children.Add(radioA);
                 radioPanel.Children.Add(radioB);
                 
-                var btnPanel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0,20,0,0) };
-                var btnOk = new System.Windows.Controls.Button { Content = "确定", Width = 80, Height = 30, Margin = new Thickness(10,0,0,0) };
+                var btnPanel = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Margin = new Thickness(0,20,0,0) };
+                var btnOk = new Avalonia.Controls.Button { Content = "确定", Width = 80, Height = 30, Margin = new Thickness(10,0,0,0) };
                 
                 btnOk.Click += (s, e) => {
                     selectedSlot = radioA.IsChecked == true ? "a" : "b";
@@ -4882,8 +4867,8 @@ namespace WpfApp1
                 string fastbootPath = GetOugaFastbootExecutablePath();
                 if (string.IsNullOrWhiteSpace(fastbootPath) || !File.Exists(fastbootPath))
                 {
-                    LogToOugaFlash("错误：缺少fastboot.exe", "Red");
-                    MarkOujiaFlashFailure("缺少fastboot.exe", fatal: true);
+                    LogToOugaFlash("错误：缺少fastboot", "Red");
+                    MarkOujiaFlashFailure("缺少fastboot", fatal: true);
                     return;
                 }
                 var logicalPartitionsToPrepare = new HashSet<string>(
@@ -5270,11 +5255,11 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                // 在FBD模式中使用flash文件夹中的fastboot.exe
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                // 在FBD模式中使用flash文件夹中的fastboot
+                string fastbootPath = MacTools.Find("fastboot");
                 
-                // 如果flash文件夹中没有fastboot.exe，使用GetFastbootPath方法获取路径
+                // 如果flash文件夹中没有fastboot，使用GetFastbootPath方法获取路径
                 if (!File.Exists(fastbootPath))
                 {
                     fastbootPath = GetFastbootPath();
@@ -5324,11 +5309,11 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                // 在FBD模式中使用flash文件夹中的fastboot.exe
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                // 在FBD模式中使用flash文件夹中的fastboot
+                string fastbootPath = MacTools.Find("fastboot");
                 
-                // 如果flash文件夹中没有fastboot.exe，使用GetFastbootPath方法获取路径
+                // 如果flash文件夹中没有fastboot，使用GetFastbootPath方法获取路径
                 if (!File.Exists(fastbootPath))
                 {
                     fastbootPath = GetFastbootPath();
@@ -5378,8 +5363,8 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                string fastbootPath = MacTools.Find("fastboot");
                 string command = $"flash {partitionName} \"{imagePath}\"";
                 fastbootCompleteLog.AppendLine($"[{DateTime.Now:HH:mm:ss}] [FLASH BEGIN] {partitionName} <= \"{imagePath}\"");
                 fastbootCompleteLog.AppendLine($"[{DateTime.Now:HH:mm:ss}] [FASTBOOT CMD] {command}");
@@ -5417,7 +5402,7 @@ namespace WpfApp1
                             // 将fastboot输出记录到全局日志中
                             fastbootCompleteLog.AppendLine($"[{DateTime.Now:HH:mm:ss}] [FASTBOOT OUTPUT] {e.Data}");
                             // 只解析进度信息，不显示详细的fastboot输出
-                            Dispatcher.Invoke(() =>
+                            UiDispatcher.Current.Invoke(() =>
                             {
                                 ParseFastbootProgress(e.Data);
                             });
@@ -5433,7 +5418,7 @@ namespace WpfApp1
                             // 将fastboot错误输出记录到全局日志中
                             fastbootCompleteLog.AppendLine($"[{DateTime.Now:HH:mm:ss}] [FASTBOOT ERROR] {e.Data}");
                             // 只解析进度信息，不显示详细的fastboot输出
-                            Dispatcher.Invoke(() =>
+                            UiDispatcher.Current.Invoke(() =>
                             {
                                 ParseFastbootProgress(e.Data);
                             });
@@ -5518,7 +5503,7 @@ namespace WpfApp1
 
         private void LogToOugaFlash(string message, string color = "Black")
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 string actualMessage = message ?? string.Empty;
                 string actualColor = color;
@@ -5558,7 +5543,7 @@ namespace WpfApp1
 
         private void LogToOugaFlashDual(string part1, string color1, string part2, string color2)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -5578,7 +5563,7 @@ namespace WpfApp1
 
         private void LogToOugaFlashTriple(string part1, string color1, string part2, string color2, string part3, string color3)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -5609,9 +5594,9 @@ namespace WpfApp1
 
         
 
-        private System.Windows.Documents.Paragraph? _pendingStepParagraph;
-        private readonly Dictionary<string, System.Windows.Documents.Paragraph> _pendingFastbootFlashParagraphs = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, System.Windows.Documents.Paragraph> _pendingFastbootReadParagraphs = new(StringComparer.OrdinalIgnoreCase);
+        private WpfCompat.Paragraph? _pendingStepParagraph;
+        private readonly Dictionary<string, WpfCompat.Paragraph> _pendingFastbootFlashParagraphs = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, WpfCompat.Paragraph> _pendingFastbootReadParagraphs = new(StringComparer.OrdinalIgnoreCase);
 
         private static bool TryBuildOugaFastbootWriteStepTitle(string title, out string normalizedTitle)
         {
@@ -5653,7 +5638,7 @@ namespace WpfApp1
 
         private void LogStepBegin(string title)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -5667,7 +5652,7 @@ namespace WpfApp1
 
         private void LogStepEndOk()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (_pendingStepParagraph != null)
                 {
@@ -5687,7 +5672,7 @@ namespace WpfApp1
 
         private void LogStepEndDone()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (_pendingStepParagraph != null)
                 {
@@ -5707,7 +5692,7 @@ namespace WpfApp1
 
         private void LogStepEndError()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (_pendingStepParagraph != null)
                 {
@@ -5727,7 +5712,7 @@ namespace WpfApp1
 
         private void LogStepBeginNoTime(string title)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 bool isFastbootWriteStep = TryBuildOugaFastbootWriteStepTitle(title, out string normalizedTitle);
                 var paragraph = CreateOugaFlashLogParagraph();
@@ -5831,7 +5816,7 @@ namespace WpfApp1
         {
             try
             {
-                await Dispatcher.InvokeAsync(() =>
+                await UiDispatcher.Current.InvokeAsync(() =>
                 {
                     try
                     {
@@ -5876,7 +5861,7 @@ namespace WpfApp1
         {
             try
             {
-                await Dispatcher.InvokeAsync(() =>
+                await UiDispatcher.Current.InvokeAsync(() =>
                 {
                     try
                     {
@@ -5978,7 +5963,7 @@ namespace WpfApp1
             if (useAfterSalesPackage)
             {
                 foreach (PartitionInfo partition in
-                         OugaPartitionTableDataGrid.Items.OfType<PartitionInfo>())
+                         OugaPartitionTableDataGrid.VisibleItems().OfType<PartitionInfo>())
                 {
                     if (string.IsNullOrWhiteSpace(partition.FilePath) ||
                         partition.FilePath.Contains(
@@ -6083,7 +6068,7 @@ namespace WpfApp1
                 _ougaFlashStopRequested = false;
 
                 // 禁用按钮防止重复操作
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null)
                 {
                     button.IsEnabled = false;
@@ -6096,12 +6081,12 @@ namespace WpfApp1
                     "此功能用于无法从Fastboot模式重启到FastbootD模式的情况，需要使用和变砖前系统版本一致的全量包进行修复，若不知道变砖前的系统版本，可使用快捷云提取功能.",
                     "Orange");
 
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                string fastbootPath = MacTools.Find("fastboot");
                 
                 if (!File.Exists(fastbootPath))
                 {
-                    LogToOugaFlash("错误: 未找到fastboot.exe文件", "Red");
+                    LogToOugaFlash("错误: 未找到fastboot文件", "Red");
                     return;
                 }
 
@@ -6342,7 +6327,7 @@ namespace WpfApp1
                 _ougaFlashStopRequested = false;
 
                 // 重新启用按钮
-                var button = sender as System.Windows.Controls.Button;
+                var button = sender as Avalonia.Controls.Button;
                 if (button != null)
                 {
                     button.IsEnabled = true;
@@ -6555,7 +6540,7 @@ namespace WpfApp1
                     }
 
                     UpdateProgressFromLine(line);
-                    Dispatcher.BeginInvoke(
+                    UiDispatcher.Current.BeginInvoke(
                         DispatcherPriority.Background,
                         new Action(() => ParseFastbootProgress(line)));
                 }
@@ -6626,7 +6611,7 @@ namespace WpfApp1
         // 选择Payload.bin文件或全量包ZIP文件
         private void SelectPayloadFileButton_Click(object sender, RoutedEventArgs e)
         {
-            var openFileDialog = new Microsoft.Win32.OpenFileDialog
+            var openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择Payload.bin文件或全量包ZIP文件",
                 Filter = "Payload.bin或ZIP文件 (*.bin;*.zip)|*.bin;*.zip|Payload文件 (*.bin)|*.bin|ZIP压缩包 (*.zip)|*.zip|所有文件 (*.*)|*.*",
@@ -6683,10 +6668,10 @@ namespace WpfApp1
                 OugaPartitionTableDataGrid.ItemsSource = new ObservableCollection<PartitionInfo>(partitions);
                 
                 // 使用Dispatcher确保在UI线程上执行SelectAll
-                Dispatcher.BeginInvoke(new Action(() =>
+                UiDispatcher.Current.BeginInvoke(new Action(() =>
                 {
                     OugaPartitionTableDataGrid.SelectAll();
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
+                }), Avalonia.Threading.DispatcherPriority.Loaded);
                 
                 AppendOugaFlashParagraphLog($"成功加载 {partitions.Count} 个分区文件", "Green");
                 OugaFlashLogTextBox.ScrollToEnd();
@@ -6703,7 +6688,7 @@ namespace WpfApp1
         {
             try
             {
-                System.Windows.Controls.ComboBox? activePartitionComboBox = sender == AfterSalesExtractPartitionButton
+                Avalonia.Controls.ComboBox? activePartitionComboBox = sender == AfterSalesExtractPartitionButton
                     ? AfterSalesPayloadPartitionComboBox
                     : PayloadPartitionComboBox;
 
@@ -6823,13 +6808,13 @@ namespace WpfApp1
                 }
                 
                 // 让用户选择保存路径
-                var folderDialog = new System.Windows.Forms.FolderBrowserDialog()
+                var folderDialog = new WpfCompat.FolderBrowserDialog()
                 {
                     Description = "选择提取文件的保存路径",
                     ShowNewFolderButton = true
                 };
                 
-                if (folderDialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                if (folderDialog.ShowDialog() != WpfCompat.DialogResult.OK)
                 {
                     AppendOugaFlashParagraphLog("用户取消了文件夹选择", "Yellow");
                     OugaFlashLogTextBox.ScrollToEnd();
@@ -6910,16 +6895,16 @@ namespace WpfApp1
                         // 确保百分比在0-100范围内
                         percentage = Math.Max(0, Math.Min(100, percentage));
                         
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             // 更新进度条
                             FlashProgressBar.Value = percentage;
                             FlashProgressBar.IsIndeterminate = false;
                             
                             // 显示进度条容器（如果之前隐藏的话）
-                            if (ProgressBarContainer.Visibility == Visibility.Collapsed)
+                            if (ProgressBarContainer.IsVisible == false)
                             {
-                                ProgressBarContainer.Visibility = Visibility.Visible;
+                                ProgressBarContainer.IsVisible = true;
                             }
                         });
                         
@@ -6938,14 +6923,14 @@ namespace WpfApp1
                     string displayRate = $"{rateValue}{rateUnit}";
                     
                     // 更新传输速率显示
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         TransferRateTextBlock.Text = displayRate;
                         
                         // 如果没有百分比更新，显示进度条容器
-                        if (!progressUpdated && ProgressBarContainer.Visibility == Visibility.Collapsed)
+                        if (!progressUpdated && ProgressBarContainer.IsVisible == false)
                         {
-                            ProgressBarContainer.Visibility = Visibility.Visible;
+                            ProgressBarContainer.IsVisible = true;
                         }
                     });
                     
@@ -6955,10 +6940,10 @@ namespace WpfApp1
                 // 检查是否包含"Sending"关键字，表示开始传输
                 if (output.Contains("Sending"))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         // 显示进度条容器并重置显示
-                        ProgressBarContainer.Visibility = Visibility.Visible;
+                        ProgressBarContainer.IsVisible = true;
                         FlashProgressBar.IsIndeterminate = false;
                         FlashProgressBar.Value = 0;
                         TransferRateTextBlock.Text = "0MB/s";
@@ -6968,7 +6953,7 @@ namespace WpfApp1
                 // 检查是否包含"OKAY"关键字，表示完成
                 else if (output.Contains("OKAY"))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         // 设置进度条为100%
                         FlashProgressBar.IsIndeterminate = false;
@@ -6988,7 +6973,7 @@ namespace WpfApp1
         // 重置进度条和传输速率显示
         private void ResetProgressBar()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (FlashProgressBar != null)
                 {
@@ -7022,12 +7007,12 @@ namespace WpfApp1
         // 显示进度条和初始化传输速率显示
         private void ShowProgressBar()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 // 全量包模式进度条
                 if (ProgressBarContainer != null)
                 {
-                    ProgressBarContainer.Visibility = Visibility.Visible;
+                    ProgressBarContainer.IsVisible = true;
                     FlashProgressBar.Value = 0;
                     FlashProgressBar.IsIndeterminate = false;
                     TransferRateTextBlock.Text = "0MB/s";
@@ -7036,7 +7021,7 @@ namespace WpfApp1
                 // 售后包模式进度条
                 if (AfterSalesProgressBarContainer != null)
                 {
-                    AfterSalesProgressBarContainer.Visibility = Visibility.Visible;
+                    AfterSalesProgressBarContainer.IsVisible = true;
                     AfterSalesFlashProgressBar.Value = 0;
                     AfterSalesFlashProgressBar.IsIndeterminate = false;
                     AfterSalesTransferRateTextBlock.Text = "0MB/s";
@@ -7046,7 +7031,7 @@ namespace WpfApp1
 
         private void HideProgressBar()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 // 进度条常显，不隐藏，只重置进度值
                 
@@ -7086,7 +7071,7 @@ namespace WpfApp1
         // 辅助方法：统一更新 BootFlash 区域的速率显示
         private void UpdateTransferRateText(string text)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (bootflash != null)
                 {
@@ -7132,7 +7117,7 @@ namespace WpfApp1
                 return;
             }
 
-            var button = sender as System.Windows.Controls.Button;
+            var button = sender as Avalonia.Controls.Button;
             if (button != null)
             {
                 button.IsEnabled = false;
@@ -7177,7 +7162,7 @@ namespace WpfApp1
 
         private ArbDetectionSelection? ShowArbDetectionModeDialog()
         {
-            var dialog = new System.Windows.Window
+            var dialog = new WpfCompat.WpfWindow
             {
                 Title = "ARB熔断检测",
                 Owner = this,
@@ -7186,16 +7171,16 @@ namespace WpfApp1
                 ResizeMode = ResizeMode.NoResize,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ShowInTaskbar = false,
-                Background = System.Windows.Media.Brushes.White,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI")
+                Background = Avalonia.Media.Brushes.White,
+                FontFamily = new Avalonia.Media.FontFamily("Microsoft YaHei UI")
             };
 
-            var root = new System.Windows.Controls.StackPanel
+            var root = new Avalonia.Controls.StackPanel
             {
                 Margin = new Thickness(24, 20, 24, 20)
             };
 
-            var currentDeviceRadio = new System.Windows.Controls.RadioButton
+            var currentDeviceRadio = new Avalonia.Controls.RadioButton
             {
                 GroupName = "ArbDetectionMode",
                 IsChecked = true,
@@ -7207,7 +7192,7 @@ namespace WpfApp1
                 "设备需要有ROOT，然后打开ROOT管理器，并给予'shell' ROOT权限，点击开始检测后程序会自动检测设备当前设备是否熔断.");
             root.Children.Add(currentDeviceCard);
 
-            var firmwareRadio = new System.Windows.Controls.RadioButton
+            var firmwareRadio = new Avalonia.Controls.RadioButton
             {
                 GroupName = "ArbDetectionMode",
                 VerticalAlignment = VerticalAlignment.Center
@@ -7220,27 +7205,27 @@ namespace WpfApp1
             root.Children.Add(firmwareCard);
 
             string selectedFirmwareImagePath = string.Empty;
-            var firmwareFilePathTextBox = new System.Windows.Controls.TextBox
+            var firmwareFilePathTextBox = new Avalonia.Controls.TextBox
             {
                 Height = 32,
                 IsReadOnly = true,
                 Text = "未选择文件",
                 Padding = new Thickness(10, 0, 10, 0),
                 VerticalContentAlignment = VerticalAlignment.Center,
-                Background = System.Windows.Media.Brushes.White,
+                Background = Avalonia.Media.Brushes.White,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(148, 163, 184)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(221, 226, 234)),
                 BorderThickness = new Thickness(1)
             };
 
-            var selectFirmwareFileButtonContent = new System.Windows.Controls.StackPanel
+            var selectFirmwareFileButtonContent = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
             string folderIconPath = IOPath.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
+                AppPaths.Resources,
                 "images",
                 "文件夹.svg");
             if (IOFile.Exists(folderIconPath))
@@ -7257,36 +7242,36 @@ namespace WpfApp1
             {
                 Text = "选择",
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = System.Windows.Media.Brushes.White
+                Foreground = Avalonia.Media.Brushes.White
             });
 
-            var selectFirmwareFileButton = new System.Windows.Controls.Button
+            var selectFirmwareFileButton = new Avalonia.Controls.Button
             {
                 Content = selectFirmwareFileButtonContent,
-                Style = OujiaFlashView?.TryFindResource("OugaFlashPrimaryButtonStyle") as Style,
+                Theme = OujiaFlashView?.TryFindResource("OugaFlashPrimaryButtonStyle") as ControlTheme,
                 Width = 84,
                 Height = 32,
                 Margin = new Thickness(8, 0, 0, 0),
-                Background = System.Windows.Media.Brushes.SkyBlue,
+                Background = Avalonia.Media.Brushes.SkyBlue,
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(230, 230, 230)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Foreground = Avalonia.Media.Brushes.White,
                 Cursor = WpfCursors.Hand
             };
 
-            var firmwareFileGrid = new System.Windows.Controls.Grid
+            var firmwareFileGrid = new Avalonia.Controls.Grid
             {
                 Margin = new Thickness(0, 8, 0, 0)
             };
-            firmwareFileGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+            firmwareFileGrid.ColumnDefinitions.Add(new Avalonia.Controls.ColumnDefinition
             {
                 Width = new GridLength(1, GridUnitType.Star)
             });
-            firmwareFileGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+            firmwareFileGrid.ColumnDefinitions.Add(new Avalonia.Controls.ColumnDefinition
             {
                 Width = GridLength.Auto
             });
-            System.Windows.Controls.Grid.SetColumn(firmwareFilePathTextBox, 0);
-            System.Windows.Controls.Grid.SetColumn(selectFirmwareFileButton, 1);
+            Avalonia.Controls.Grid.SetColumn(firmwareFilePathTextBox, 0);
+            Avalonia.Controls.Grid.SetColumn(selectFirmwareFileButton, 1);
             firmwareFileGrid.Children.Add(firmwareFilePathTextBox);
             firmwareFileGrid.Children.Add(selectFirmwareFileButton);
 
@@ -7296,19 +7281,19 @@ namespace WpfApp1
                 Margin = new Thickness(0, 6, 0, 0),
                 FontSize = 11.5,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(225, 85, 98)),
-                Visibility = Visibility.Collapsed
+                IsVisible = false
             };
 
-            var firmwareFilePanel = new System.Windows.Controls.StackPanel
+            var firmwareFilePanel = new Avalonia.Controls.StackPanel
             {
                 Margin = new Thickness(2, 12, 2, 0),
-                Visibility = Visibility.Collapsed
+                IsVisible = false
             };
             firmwareFilePanel.Children.Add(new TextBlock
             {
                 Text = "请选择本地固件包中的xbl.config.img文件：",
                 FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 65, 85)),
                 TextWrapping = TextWrapping.Wrap
             });
@@ -7318,7 +7303,7 @@ namespace WpfApp1
 
             selectFirmwareFileButton.Click += (_, _) =>
             {
-                var openFileDialog = new Microsoft.Win32.OpenFileDialog
+                var openFileDialog = new WpfCompat.OpenFileDialog
                 {
                     Title = "选择固件包中的xbl_config镜像",
                     Filter = "XBL配置镜像 (xbl_config*.img)|xbl_config*.img|镜像文件 (*.img)|*.img|所有文件 (*.*)|*.*",
@@ -7332,9 +7317,9 @@ namespace WpfApp1
                 {
                     selectedFirmwareImagePath = openFileDialog.FileName;
                     firmwareFilePathTextBox.Text = selectedFirmwareImagePath;
-                    firmwareFilePathTextBox.ToolTip = selectedFirmwareImagePath;
+                    ToolTip.SetTip(firmwareFilePathTextBox, selectedFirmwareImagePath);
                     firmwareFilePathTextBox.Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 65, 85));
-                    firmwareFileErrorText.Visibility = Visibility.Collapsed;
+                    firmwareFileErrorText.IsVisible = false;
                 }
             };
 
@@ -7367,42 +7352,42 @@ namespace WpfApp1
                 firmwareCard.BorderBrush = new SolidColorBrush(firmwareSelected
                     ? MediaColor.FromRgb(196, 181, 253)
                     : MediaColor.FromRgb(226, 232, 240));
-                firmwareFilePanel.Visibility = firmwareSelected
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+                firmwareFilePanel.IsVisible = firmwareSelected
+                    ? true
+                    : false;
             }
 
             currentDeviceRadio.Checked += (_, _) => UpdateCardState();
             firmwareRadio.Checked += (_, _) => UpdateCardState();
-            currentDeviceCard.PreviewMouseLeftButtonDown += (_, _) => currentDeviceRadio.IsChecked = true;
-            firmwareCard.PreviewMouseLeftButtonDown += (_, _) => firmwareRadio.IsChecked = true;
+            currentDeviceCard.PointerPressed += (_, _) => currentDeviceRadio.IsChecked = true;
+            firmwareCard.PointerPressed += (_, _) => firmwareRadio.IsChecked = true;
             UpdateCardState();
 
-            var buttonPanel = new System.Windows.Controls.StackPanel
+            var buttonPanel = new Avalonia.Controls.StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                 Margin = new Thickness(0, 20, 0, 0)
             };
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 88,
                 Height = 32,
                 Margin = new Thickness(0, 0, 10, 0),
-                Background = System.Windows.Media.Brushes.White,
+                Background = Avalonia.Media.Brushes.White,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(71, 85, 105)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(203, 213, 225)),
                 IsCancel = true
             };
-            var confirmButton = new System.Windows.Controls.Button
+            var confirmButton = new Avalonia.Controls.Button
             {
                 Content = "开始检测",
                 Width = 98,
                 Height = 32,
                 Background = new SolidColorBrush(MediaColor.FromRgb(184, 118, 221)),
                 BorderBrush = new SolidColorBrush(MediaColor.FromRgb(184, 118, 221)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Foreground = Avalonia.Media.Brushes.White,
                 IsDefault = true
             };
             cancelButton.Click += (_, _) => dialog.DialogResult = false;
@@ -7412,7 +7397,7 @@ namespace WpfApp1
                     (string.IsNullOrWhiteSpace(selectedFirmwareImagePath) ||
                      !IOFile.Exists(selectedFirmwareImagePath)))
                 {
-                    firmwareFileErrorText.Visibility = Visibility.Visible;
+                    firmwareFileErrorText.IsVisible = true;
                     return;
                 }
 
@@ -7437,12 +7422,12 @@ namespace WpfApp1
             };
         }
 
-        private static System.Windows.Controls.Border CreateArbDetectionModeCard(
-            System.Windows.Controls.RadioButton radioButton,
+        private static Avalonia.Controls.Border CreateArbDetectionModeCard(
+            Avalonia.Controls.RadioButton radioButton,
             string title,
             string description)
         {
-            var textPanel = new System.Windows.Controls.StackPanel
+            var textPanel = new Avalonia.Controls.StackPanel
             {
                 Margin = new Thickness(10, 0, 0, 0)
             };
@@ -7450,7 +7435,7 @@ namespace WpfApp1
             {
                 Text = title,
                 FontSize = 13.5,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 65, 85))
             });
             textPanel.Children.Add(new TextBlock
@@ -7462,21 +7447,21 @@ namespace WpfApp1
                 Foreground = new SolidColorBrush(MediaColor.FromRgb(100, 116, 139))
             });
 
-            var contentGrid = new System.Windows.Controls.Grid();
-            contentGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+            var contentGrid = new Avalonia.Controls.Grid();
+            contentGrid.ColumnDefinitions.Add(new Avalonia.Controls.ColumnDefinition
             {
                 Width = GridLength.Auto
             });
-            contentGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+            contentGrid.ColumnDefinitions.Add(new Avalonia.Controls.ColumnDefinition
             {
                 Width = new GridLength(1, GridUnitType.Star)
             });
-            System.Windows.Controls.Grid.SetColumn(radioButton, 0);
-            System.Windows.Controls.Grid.SetColumn(textPanel, 1);
+            Avalonia.Controls.Grid.SetColumn(radioButton, 0);
+            Avalonia.Controls.Grid.SetColumn(textPanel, 1);
             contentGrid.Children.Add(radioButton);
             contentGrid.Children.Add(textPanel);
 
-            return new System.Windows.Controls.Border
+            return new Avalonia.Controls.Border
             {
                 Padding = new Thickness(14, 13, 14, 13),
                 CornerRadius = new CornerRadius(8),
@@ -7506,10 +7491,10 @@ namespace WpfApp1
 
         private async Task DetectCurrentDeviceArbAsync()
         {
-            string adbPath = GetToolPath("adb.exe");
+            string adbPath = GetToolPath("adb");
             if (string.IsNullOrWhiteSpace(adbPath) || !File.Exists(adbPath))
             {
-                throw new FileNotFoundException("未找到adb.exe，无法读取当前设备的xbl_config");
+                throw new FileNotFoundException("未找到adb，无法读取当前设备的xbl_config");
             }
 
             LogOugaArbStepBegin("连接ADB设备");
@@ -7700,7 +7685,7 @@ namespace WpfApp1
                 "/dev/block/bootdevice/by-name"
             };
             string arbTempRoot = Path.GetFullPath(Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
+                AppPaths.Data,
                 "tmp",
                 "VioletToolboxArb"));
             string tempDirectory = Path.Combine(
@@ -7903,7 +7888,7 @@ namespace WpfApp1
 
         private void LogFirmwareArbResult(uint arbIndex)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -8118,11 +8103,11 @@ namespace WpfApp1
                 buffer.AsSpan(offset, sizeof(ulong)));
         }
 
-        private System.Windows.Documents.Paragraph? _pendingOugaArbStepParagraph;
+        private WpfCompat.Paragraph? _pendingOugaArbStepParagraph;
 
         private void LogOugaArbStepBegin(string title)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -8139,7 +8124,7 @@ namespace WpfApp1
             string resultColor,
             bool emphasized = false)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (_pendingOugaArbStepParagraph == null)
                 {
@@ -8158,7 +8143,7 @@ namespace WpfApp1
 
         private void LogCurrentDeviceArbResult(uint arbIndex)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -8179,7 +8164,7 @@ namespace WpfApp1
             string valueColor,
             bool emphasized = false)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 var paragraph = CreateOugaFlashLogParagraph();
                 AppendOugaFlashTimestamp(paragraph);
@@ -8195,7 +8180,7 @@ namespace WpfApp1
         {
             try
             {
-                if (sender is System.Windows.Controls.Button button && button.Tag is string downloadUrl)
+                if (sender is Avalonia.Controls.Button button && button.Tag is string downloadUrl)
                 {
                     if (!string.IsNullOrEmpty(downloadUrl))
                     {
@@ -8222,7 +8207,7 @@ namespace WpfApp1
         {
             try
             {
-                if (sender is System.Windows.Controls.Button button && button.Tag is string downloadUrl)
+                if (sender is Avalonia.Controls.Button button && button.Tag is string downloadUrl)
                 {
                     if (!string.IsNullOrEmpty(downloadUrl))
                     {
@@ -8285,19 +8270,19 @@ namespace WpfApp1
                         _currentBytesTransferred = 0;
                     }
                     
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         OperationProgressBar.Value = 0;
                         UpdateProgressBarValue(0);
                         SetOperationProgressTag("0MB/s");
                          UpdateTransferRateText("0MB/s");
-                         if (ProgressBarContainer != null && ProgressBarContainer.Visibility == Visibility.Collapsed)
+                         if (ProgressBarContainer != null && ProgressBarContainer.IsVisible == false)
                          {
-                             ProgressBarContainer.Visibility = Visibility.Visible;
+                             ProgressBarContainer.IsVisible = true;
                          }
-                         if (AfterSalesProgressBarContainer != null && AfterSalesProgressBarContainer.Visibility == Visibility.Collapsed)
+                         if (AfterSalesProgressBarContainer != null && AfterSalesProgressBarContainer.IsVisible == false)
                          {
-                             AfterSalesProgressBarContainer.Visibility = Visibility.Visible;
+                             AfterSalesProgressBarContainer.IsVisible = true;
                          }
                     });
                     
@@ -8326,7 +8311,7 @@ namespace WpfApp1
                         }
                         
                         // 更新UI显示传输速率和剩余时间
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             SetOperationProgressTag($"{_currentTransferRate:F2}MB/s");
                              UpdateTransferRateText($"{_currentTransferRate:F2}MB/s");
@@ -8351,7 +8336,7 @@ namespace WpfApp1
                         }
                         
                         // 进度条只显示当前分区的进度
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             OperationProgressBar.Value = percentage;
                             UpdateProgressBarValue(percentage);
@@ -8381,7 +8366,7 @@ namespace WpfApp1
                         allPartitionsComplete = completionRatio >= 0.99; // 99%以上认为完成
                     }
                     
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (allPartitionsComplete)
                         {
@@ -8410,7 +8395,7 @@ namespace WpfApp1
                 // 检查是否包含"Writing"关键字，表示正在写入
                 else if (output.Contains("Writing"))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         if (!progressUpdated)
                         {
@@ -8432,7 +8417,7 @@ namespace WpfApp1
         // 重置OperationProgressBar进度条
         private void ResetOperationProgressBar()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 OperationProgressBar.Value = 0;
             });
@@ -8440,7 +8425,7 @@ namespace WpfApp1
 
         private void ResetOperationTransferDisplay()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 OperationProgressBar.Value = 0;
 
@@ -8455,7 +8440,7 @@ namespace WpfApp1
 
         private void SetOperationTransferProgress(double progress)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 if (OperationProgressBar == null)
                 {
@@ -8470,7 +8455,7 @@ namespace WpfApp1
 
         private void SetOperationTransferSpeed(double bytesPerSecond)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 string formattedSpeed = FormatTransferSpeed(Math.Max(0, bytesPerSecond));
 
@@ -8485,7 +8470,7 @@ namespace WpfApp1
 
         private void UpdateOperationTransferElapsed()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 RefreshOperationProgressTag();
             });
@@ -8493,7 +8478,7 @@ namespace WpfApp1
 
         private void CompleteOperationTransferDisplay()
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 OperationProgressBar.Value = 100;
 
@@ -8530,7 +8515,7 @@ namespace WpfApp1
             
             try
             {
-                if (PartitionTableDataGrid.ItemsSource is ObservableCollection<PartitionInfo> partitions)
+                if (PartitionTableDataGrid.SourceItems() is ObservableCollection<PartitionInfo> partitions)
                 {
                     foreach (var partition in partitions)
                     {
@@ -8684,11 +8669,11 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                // 在FBD模式中使用flash文件夹中的fastboot.exe
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                // 在FBD模式中使用flash文件夹中的fastboot
+                string fastbootPath = MacTools.Find("fastboot");
                 
-                // 如果flash文件夹中没有fastboot.exe，使用GetFastbootPath方法获取路径
+                // 如果flash文件夹中没有fastboot，使用GetFastbootPath方法获取路径
                 if (!File.Exists(fastbootPath))
                 {
                     fastbootPath = GetFastbootPath();
@@ -8791,8 +8776,8 @@ namespace WpfApp1
         {
             try
             {
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string fastbootPath = Path.Combine(programDirectory, "platform-tools", "fastboot.exe");
+                string programDirectory = AppPaths.Data;
+                string fastbootPath = MacTools.Find("fastboot");
                 string selectedSerial = GetOujiaFlashTargetSerial();
                 bool allOk = true;
 
@@ -8918,7 +8903,7 @@ namespace WpfApp1
             try
             {
                 Run? countdownRun = null;
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     var paragraph = CreateOugaFlashLogParagraph();
                     AppendOugaFlashTimestamp(paragraph);
@@ -8930,7 +8915,7 @@ namespace WpfApp1
                     countdownRun = new Run("5s")
                     {
                         Foreground = GetOugaFlashLogBrush("Blue"),
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     };
                     paragraph.Inlines.Add(countdownRun);
                     OugaFlashLogTextBox.Document.Blocks.Add(paragraph);
@@ -9141,7 +9126,7 @@ namespace WpfApp1
                         long total = totalFlashBytes > 0
                             ? Math.Min(bytesBeforeImage + transferred, totalFlashBytes)
                             : bytesBeforeImage + transferred;
-                        Dispatcher.Invoke(() =>
+                        UiDispatcher.Current.Invoke(() =>
                         {
                             if (total > _lastGlobalProgressBytes)
                             {
@@ -9222,7 +9207,7 @@ namespace WpfApp1
                 string? payloadDirectory = Path.GetDirectoryName(payloadFilePath);
                 if (string.IsNullOrWhiteSpace(payloadDirectory))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         LogToOugaFlash("解析刷机包对应机型失败，跳过解析步骤...", "Yellow");
                     });
@@ -9232,7 +9217,7 @@ namespace WpfApp1
                 string propertiesFilePath = Path.Combine(payloadDirectory, "payload_properties.txt");
 
                 // 显示开始检测日志
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     LogToOugaFlash("正在判断刷机包对应的机型...", "Yellow");
                 });
@@ -9240,7 +9225,7 @@ namespace WpfApp1
                 // 检查payload_properties.txt文件是否存在
                 if (!File.Exists(propertiesFilePath))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         LogToOugaFlash("解析刷机包对应机型失败，跳过解析步骤...", "Yellow");
                     });
@@ -9269,7 +9254,7 @@ namespace WpfApp1
 
                 if (string.IsNullOrEmpty(deviceCode))
                 {
-                    Dispatcher.Invoke(() =>
+                    UiDispatcher.Current.Invoke(() =>
                     {
                         LogToOugaFlash("解析刷机包对应机型失败，跳过解析步骤...", "Yellow");
                     });
@@ -9358,7 +9343,7 @@ namespace WpfApp1
                 string deviceModel = deviceModels.ContainsKey(deviceCode) ? deviceModels[deviceCode] : "未知机型";
 
                 // 显示检测结果
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     LogToOugaFlash($"刷机包对应的机型为{deviceModel}...", "Red");
                     LogToOugaFlash("刷错包会导致设备黑砖，5秒后开始解包...");
@@ -9369,7 +9354,7 @@ namespace WpfApp1
             }
             catch (Exception)
             {
-                Dispatcher.Invoke(() =>
+                UiDispatcher.Current.Invoke(() =>
                 {
                     LogToOugaFlash("解析刷机包对应机型失败，跳过解析步骤...");
                 });
@@ -9393,7 +9378,7 @@ namespace WpfApp1
                 }
                 
                 // 获取选中的分区
-                var selectedPartitions = OugaPartitionTableDataGrid.ItemsSource as System.Collections.ObjectModel.ObservableCollection<PartitionInfo>;
+                var selectedPartitions = OugaPartitionTableDataGrid.SourceItems() as System.Collections.ObjectModel.ObservableCollection<PartitionInfo>;
                 if (selectedPartitions == null || selectedPartitions.Count == 0)
                 {
                     LogToOugaFlash("请先选择要刷写的分区", "Red");
@@ -9478,8 +9463,8 @@ namespace WpfApp1
                         
                         try
                         {
-                            string binDir = AppDomain.CurrentDomain.BaseDirectory;
-                        var maker = new SuperMaker(binDir, (msg) => Dispatcher.Invoke(() => LogToOugaFlash(msg)));
+                            string binDir = AppPaths.Data;
+                        var maker = new SuperMaker(binDir, (msg) => UiDispatcher.Current.Invoke(() => LogToOugaFlash(msg)));
                         
                         string outputDir = Path.Combine(scatterPackPath, "IMAGES");
                         if (!Directory.Exists(outputDir))
@@ -9688,17 +9673,17 @@ namespace WpfApp1
                     LogToOugaFlash("单次传输数据较大，等待设备冷却中...", "Yellow");
                     
                     // 创建一个段落用于显示倒计时
-                    System.Windows.Documents.Paragraph countdownParagraph = null;
-                    System.Windows.Documents.Run countdownRun = null;
+                    WpfCompat.Paragraph countdownParagraph = null;
+                    Avalonia.Controls.Documents.Run countdownRun = null;
                     
-                    await Dispatcher.InvokeAsync(() =>
+                    await UiDispatcher.Current.InvokeAsync(() =>
                     {
                         countdownParagraph = CreateOugaFlashLogParagraph();
                         AppendOugaFlashTimestamp(countdownParagraph);
                         
-                        countdownRun = new System.Windows.Documents.Run("剩余时间：120秒");
+                        countdownRun = new Avalonia.Controls.Documents.Run("剩余时间：120秒");
                         countdownRun.Foreground = GetOugaFlashLogBrush("Yellow");
-                        countdownRun.FontWeight = System.Windows.FontWeights.Bold;
+                        countdownRun.FontWeight = Avalonia.Media.FontWeight.Bold;
                         countdownParagraph.Inlines.Add(countdownRun);
                         
                         OugaFlashLogTextBox.Document.Blocks.Add(countdownParagraph);
@@ -9708,7 +9693,7 @@ namespace WpfApp1
                     // 120秒倒计时
                     for (int remaining = 120; remaining > 0; remaining--)
                     {
-                        await Dispatcher.InvokeAsync(() =>
+                        await UiDispatcher.Current.InvokeAsync(() =>
                         {
                             if (countdownRun != null)
                             {
@@ -9720,7 +9705,7 @@ namespace WpfApp1
                     }
                     
                     // 倒计时完成，更新显示
-                    await Dispatcher.InvokeAsync(() =>
+                    await UiDispatcher.Current.InvokeAsync(() =>
                     {
                         if (countdownRun != null)
                         {
@@ -10016,7 +10001,7 @@ namespace WpfApp1
                             await ExecuteFastbootCommand(fastbootPath, "erase metadata");
                             await ExecuteFastbootCommand(fastbootPath, "-w");
                             
-                            string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                            string programDirectory = AppPaths.Data;
                             string miscFilePath = Path.Combine(programDirectory, "tmp", "misc.img");
                             if (File.Exists(miscFilePath))
                             {
@@ -10038,7 +10023,7 @@ namespace WpfApp1
                         }
                     }
 
-                    LogStepBegin("结束fastboot.exe进程");
+                    LogStepBegin("结束fastboot进程");
                     LogStepEndOk();
                     
                     HideProgressBar();
@@ -10216,7 +10201,7 @@ namespace WpfApp1
                         // 定义进度回调
                         currentFlashedBytes = ReadFlashedBytesFromFile();
                         long bytesBeforeThisFile = currentFlashedBytes;
-                        Dispatcher.Invoke(() => {
+                        UiDispatcher.Current.Invoke(() => {
                             if (totalFlashBytes > 0)
                             {
                                 _lastGlobalProgressBytes = bytesBeforeThisFile;
@@ -10227,7 +10212,7 @@ namespace WpfApp1
 
                         Action<long> progressAction = (transferredBytes) => {
                             long total = bytesBeforeThisFile + transferredBytes;
-                            Dispatcher.Invoke(() => {
+                            UiDispatcher.Current.Invoke(() => {
                                 if (totalFlashBytes > 0)
                                 {
                                     if (total > _lastGlobalProgressBytes) _lastGlobalProgressBytes = total;
@@ -10306,7 +10291,7 @@ namespace WpfApp1
 
                                     Action<long> progressActionA = (transferredBytes) => {
                                         long total = bytesBeforeModemA + (transferredBytes / 2);
-                                        Dispatcher.Invoke(() => {
+                                        UiDispatcher.Current.Invoke(() => {
                                             if (totalFlashBytes > 0)
                                             {
                                                 if (total > _lastGlobalProgressBytes) _lastGlobalProgressBytes = total;
@@ -10342,7 +10327,7 @@ namespace WpfApp1
 
                                     Action<long> progressActionB = (transferredBytes) => {
                                         long total = bytesBeforeModemB + (transferredBytes / 2);
-                                        Dispatcher.Invoke(() => {
+                                        UiDispatcher.Current.Invoke(() => {
                                             if (totalFlashBytes > 0)
                                             {
                                                 if (total > _lastGlobalProgressBytes) _lastGlobalProgressBytes = total;
@@ -10429,7 +10414,7 @@ namespace WpfApp1
                                 await ExecuteFastbootCommand(fastbootPath, "-w");
                                 
                                 // 4. 刷写 misc.img（如果存在，属于清除数据的一部分）
-                                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                                string programDirectory = AppPaths.Data;
                                 string miscFilePath = Path.Combine(programDirectory, "tmp", "misc.img");
                                 if (File.Exists(miscFilePath))
                                 {
@@ -10460,7 +10445,7 @@ namespace WpfApp1
                     }
 
                     // 日志优化：结束fastboot进程
-                    LogStepBegin("结束fastboot.exe进程");
+                    LogStepBegin("结束fastboot进程");
                     LogStepEndOk();
                     
                     // 自动保存日志到下载目录
@@ -10725,9 +10710,9 @@ namespace WpfApp1
                 LogStepEndOk();
 
                 // 4. 选择保存路径
-                var folderDialog = new System.Windows.Forms.FolderBrowserDialog();
+                var folderDialog = new WpfCompat.FolderBrowserDialog();
                 folderDialog.Description = "请选择刷机包下载保存路径";
-                if (folderDialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                if (folderDialog.ShowDialog() != WpfCompat.DialogResult.OK)
                 {
                     LogToOugaFlash("用户取消了路径选择", "Yellow");
                     LogStepBegin("委托主页开始异步设备检测");
@@ -10740,8 +10725,8 @@ namespace WpfApp1
                 LogToOugaFlash($"保存路径：{savePath}", "Green");
 
                 // 5. 检查磁盘空间
-                DriveInfo savePathDrive = new DriveInfo(Path.GetPathRoot(savePath));
-                DriveInfo appDrive = new DriveInfo(Path.GetPathRoot(AppDomain.CurrentDomain.BaseDirectory));
+                DriveInfo savePathDrive = AppPaths.DriveFor(savePath);
+                DriveInfo appDrive = AppPaths.DriveFor(AppPaths.Data);
 
                 long requiredSpace = 30L * 1024 * 1024 * 1024; // 30GB
 
@@ -10836,7 +10821,7 @@ namespace WpfApp1
                 }
 
                 // 10. 设置散包路径到文本框
-                await Dispatcher.InvokeAsync(() =>
+                await UiDispatcher.Current.InvokeAsync(() =>
                 {
                     AfterSalesFlashPackTextBox.Text = actualPackPath;
                 });
@@ -10851,7 +10836,7 @@ namespace WpfApp1
                 await Task.Delay(500);
 
                 // 12. 开启FB模式并继续刷写流程
-                await Dispatcher.InvokeAsync(() =>
+                await UiDispatcher.Current.InvokeAsync(() =>
                 {
                     AfterSalesBootloaderModeToggle.IsChecked = true;
                 });
@@ -10903,9 +10888,9 @@ namespace WpfApp1
         {
             string selectedItem = string.Empty;
 
-            await Dispatcher.InvokeAsync(() =>
+            await UiDispatcher.Current.InvokeAsync(() =>
             {
-                var dialog = new Window
+                var dialog = new WpfWindow
                 {
                     Title = title,
                     Owner = this,
@@ -10914,8 +10899,8 @@ namespace WpfApp1
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     ResizeMode = ResizeMode.NoResize,
                     ShowInTaskbar = false,
-                    Background = System.Windows.Media.Brushes.White,
-                    FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI")
+                    Background = Avalonia.Media.Brushes.White,
+                    FontFamily = new Avalonia.Media.FontFamily("Microsoft YaHei UI")
                 };
 
                 var rootGrid = new Grid
@@ -10931,7 +10916,7 @@ namespace WpfApp1
                 {
                     Text = title,
                     FontSize = 17,
-                    FontWeight = FontWeights.SemiBold,
+                    FontWeight = FontWeight.SemiBold,
                     Foreground = new SolidColorBrush(MediaColor.FromRgb(38, 49, 66)),
                     Margin = new Thickness(0, 0, 0, 6)
                 };
@@ -10948,14 +10933,13 @@ namespace WpfApp1
                 Grid.SetRow(promptTextBlock, 1);
                 rootGrid.Children.Add(promptTextBlock);
 
-                var listBox = new System.Windows.Controls.ListBox
+                var listBox = new Avalonia.Controls.ListBox
                 {
                     FontSize = 12.5,
                     Foreground = new SolidColorBrush(MediaColor.FromRgb(51, 65, 85)),
                     Background = new SolidColorBrush(MediaColor.FromRgb(250, 251, 253)),
                     BorderThickness = new Thickness(0),
                     Padding = new Thickness(4),
-                    HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
                     ItemsSource = items
                 };
 
@@ -10973,13 +10957,13 @@ namespace WpfApp1
 
                 var buttonPanel = new StackPanel
                 {
-                    Orientation = System.Windows.Controls.Orientation.Horizontal,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
                     Margin = new Thickness(0, 14, 0, 0)
                 };
                 Grid.SetRow(buttonPanel, 3);
 
-                var cancelButton = new System.Windows.Controls.Button
+                var cancelButton = new Avalonia.Controls.Button
                 {
                     Content = "取消",
                     Width = 88,
@@ -10987,12 +10971,12 @@ namespace WpfApp1
                     IsCancel = true,
                     Margin = new Thickness(0, 0, 10, 0)
                 };
-                if (TryFindResource("OugaFlashSecondaryButtonStyle") is Style secondaryStyle)
+                if (TryFindResource("OugaFlashSecondaryButtonStyle") is ControlTheme secondaryStyle)
                 {
-                    cancelButton.Style = secondaryStyle;
+                    cancelButton.Theme = secondaryStyle;
                 }
 
-                var okButton = new System.Windows.Controls.Button
+                var okButton = new Avalonia.Controls.Button
                 {
                     Content = "确定",
                     Width = 88,
@@ -11000,9 +10984,9 @@ namespace WpfApp1
                     IsDefault = true,
                     IsEnabled = false
                 };
-                if (TryFindResource("OugaFlashPrimaryButtonStyle") is Style primaryStyle)
+                if (TryFindResource("OugaFlashPrimaryButtonStyle") is ControlTheme primaryStyle)
                 {
-                    okButton.Style = primaryStyle;
+                    okButton.Theme = primaryStyle;
                 }
 
                 void AcceptSelection()
@@ -11022,7 +11006,7 @@ namespace WpfApp1
                 {
                     okButton.IsEnabled = listBox.SelectedItem != null;
                 };
-                listBox.MouseDoubleClick += (_, _) => AcceptSelection();
+                listBox.DoubleTapped += (_, _) => AcceptSelection();
                 okButton.Click += (_, _) => AcceptSelection();
                 buttonPanel.Children.Add(cancelButton);
                 buttonPanel.Children.Add(okButton);
@@ -11043,11 +11027,11 @@ namespace WpfApp1
         {
             try
             {
-                string aria2cPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "exe", "aria2c.exe");
+                string aria2cPath = MacTools.Find("aria2c");
                 
                 if (!File.Exists(aria2cPath))
                 {
-                    LogToOugaFlash($"找不到aria2c.exe: {aria2cPath}", "Red");
+                    LogToOugaFlash($"找不到aria2c: {aria2cPath}", "Red");
                     return false;
                 }
 
@@ -11100,7 +11084,7 @@ namespace WpfApp1
                 {
                     if (!string.IsNullOrEmpty(e.Data))
                     {
-                        Dispatcher.BeginInvoke(new Action(() =>
+                        UiDispatcher.Current.BeginInvoke(new Action(() =>
                         {
                             LogToOugaFlash($"[下载] {e.Data}", "Gray");
                         }));
@@ -11111,7 +11095,7 @@ namespace WpfApp1
                 {
                     if (!string.IsNullOrEmpty(e.Data))
                     {
-                        Dispatcher.BeginInvoke(new Action(() =>
+                        UiDispatcher.Current.BeginInvoke(new Action(() =>
                         {
                             LogToOugaFlash($"[下载] {e.Data}", "Gray");
                         }));
@@ -11137,11 +11121,11 @@ namespace WpfApp1
         {
             try
             {
-                string sevenZipPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bin", "7z.exe");
+                string sevenZipPath = MacTools.Find("7z");
                 
                 if (!File.Exists(sevenZipPath))
                 {
-                    LogToOugaFlash($"找不到7z.exe: {sevenZipPath}", "Red");
+                    LogToOugaFlash($"找不到7z: {sevenZipPath}", "Red");
                     return false;
                 }
 
@@ -11167,7 +11151,7 @@ namespace WpfApp1
                 {
                     if (!string.IsNullOrEmpty(e.Data))
                     {
-                        Dispatcher.BeginInvoke(new Action(() =>
+                        UiDispatcher.Current.BeginInvoke(new Action(() =>
                         {
                             LogToOugaFlash($"[解压] {e.Data}", "Gray");
                         }));
@@ -11178,7 +11162,7 @@ namespace WpfApp1
                 {
                     if (!string.IsNullOrEmpty(e.Data))
                     {
-                        Dispatcher.BeginInvoke(new Action(() =>
+                        UiDispatcher.Current.BeginInvoke(new Action(() =>
                         {
                             LogToOugaFlash($"[解压] {e.Data}", "Gray");
                         }));
@@ -11207,7 +11191,7 @@ namespace WpfApp1
                 string fastbootPath = GetOugaFastbootExecutablePath();
                 if (string.IsNullOrEmpty(fastbootPath) || !File.Exists(fastbootPath))
                 {
-                    LogToOugaFlash("缺少fastboot.exe", "Red");
+                    LogToOugaFlash("缺少fastboot", "Red");
                     return false;
                 }
 
@@ -11300,24 +11284,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Collapsed;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Visible;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = false;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = true;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 每次进入欧加线刷页时，统一恢复为全量包模式。
             ApplyOugaPackageModeSelection(useAfterSalesMode: false);
@@ -11376,7 +11360,7 @@ namespace WpfApp1
                 }
                 
                 // 更新全选CheckBox状态
-                var selectAllCheckBox = this.FindName("SelectAllCheckBox") as System.Windows.Controls.CheckBox;
+                var selectAllCheckBox = this.FindName("SelectAllCheckBox") as Avalonia.Controls.CheckBox;
                 if (selectAllCheckBox != null)
                 {
                     selectAllCheckBox.IsChecked = true;
@@ -11402,25 +11386,25 @@ namespace WpfApp1
 
         private void SelectAllCheckBox_Checked(object sender, RoutedEventArgs e)
         {
-            if (OugaPartitionTableDataGrid.ItemsSource is IEnumerable<PartitionInfo> partitionInfos)
+            if (OugaPartitionTableDataGrid.SourceItems() is IEnumerable<PartitionInfo> partitionInfos)
             {
                 foreach (var partition in partitionInfos)
                 {
                     partition.IsSelected = true;
                 }
-                OugaPartitionTableDataGrid.Items.Refresh();
+                OugaPartitionTableDataGrid.RefreshItems();
             }
         }
 
         private void SelectAllCheckBox_Unchecked(object sender, RoutedEventArgs e)
         {
-            if (OugaPartitionTableDataGrid.ItemsSource is IEnumerable<PartitionInfo> partitionInfos)
+            if (OugaPartitionTableDataGrid.SourceItems() is IEnumerable<PartitionInfo> partitionInfos)
             {
                 foreach (var partition in partitionInfos)
                 {
                     partition.IsSelected = false;
                 }
-                OugaPartitionTableDataGrid.Items.Refresh();
+                OugaPartitionTableDataGrid.RefreshItems();
             }
         }
 

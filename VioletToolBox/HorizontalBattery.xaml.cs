@@ -1,132 +1,107 @@
 using System;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Threading;
 
 namespace test1
 {
-    public partial class HorizontalBattery : System.Windows.Controls.UserControl
+    public partial class HorizontalBattery : Avalonia.Controls.UserControl
     {
         // 中心文本自动轮播开关（百分比/温度）
-        public static readonly DependencyProperty AutoRotateCenterProperty =
-            DependencyProperty.Register(
-                nameof(AutoRotateCenter), typeof(bool), typeof(HorizontalBattery),
-                new PropertyMetadata(true, OnAutoRotateCenterChanged));
+        public static readonly StyledProperty<bool> AutoRotateCenterProperty =
+            AvaloniaProperty.Register<HorizontalBattery, bool>(nameof(AutoRotateCenter), true);
 
         // 轮播间隔（秒）
-        public static readonly DependencyProperty RotateIntervalSecondsProperty =
-            DependencyProperty.Register(
-                nameof(RotateIntervalSeconds), typeof(int), typeof(HorizontalBattery),
-                new PropertyMetadata(5, OnRotateIntervalSecondsChanged));
+        public static readonly StyledProperty<int> RotateIntervalSecondsProperty =
+            AvaloniaProperty.Register<HorizontalBattery, int>(nameof(RotateIntervalSeconds), 5);
 
         private DispatcherTimer? _centerRotateTimer;
         // 可选：宽度变化是否平滑动画
-        public static readonly DependencyProperty UseSmoothAnimationProperty =
-            DependencyProperty.Register(
-                nameof(UseSmoothAnimation), typeof(bool), typeof(HorizontalBattery),
-                new PropertyMetadata(true));
+        public static readonly StyledProperty<bool> UseSmoothAnimationProperty =
+            AvaloniaProperty.Register<HorizontalBattery, bool>(nameof(UseSmoothAnimation), true);
 
         // 低电量临界阈值（0-1）
-        public static readonly DependencyProperty CriticalThresholdProperty =
-            DependencyProperty.Register(
-                nameof(CriticalThreshold), typeof(double), typeof(HorizontalBattery),
-                new PropertyMetadata(0.15));
+        public static readonly StyledProperty<double> CriticalThresholdProperty =
+            AvaloniaProperty.Register<HorizontalBattery, double>(nameof(CriticalThreshold), 0.15);
 
         // 在低电量时是否闪烁
-        public static readonly DependencyProperty IsBlinkOnCriticalProperty =
-            DependencyProperty.Register(
-                nameof(IsBlinkOnCritical), typeof(bool), typeof(HorizontalBattery),
-                new PropertyMetadata(true));
+        public static readonly StyledProperty<bool> IsBlinkOnCriticalProperty =
+            AvaloniaProperty.Register<HorizontalBattery, bool>(nameof(IsBlinkOnCritical), true);
 
         // 是否处于充电状态（用于显示高亮流动）
-        public static readonly DependencyProperty IsChargingProperty =
-            DependencyProperty.Register(
-                nameof(IsCharging), typeof(bool), typeof(HorizontalBattery),
-                new PropertyMetadata(false, OnChargingChanged));
+        public static readonly StyledProperty<bool> IsChargingProperty =
+            AvaloniaProperty.Register<HorizontalBattery, bool>(nameof(IsCharging), false);
 
         // 依赖属性：温度文本（例如 "37.8 °C"），在电池中央与百分比一起显示
-        public static readonly DependencyProperty TemperatureTextProperty =
-            DependencyProperty.Register(
-                nameof(TemperatureText), typeof(string), typeof(HorizontalBattery),
-                new PropertyMetadata("--", OnTemperatureTextChanged));
+        public static readonly StyledProperty<string> TemperatureTextProperty =
+            AvaloniaProperty.Register<HorizontalBattery, string>(nameof(TemperatureText), "--");
 
         // 是否在中心显示温度（true 显示温度；false 显示电量百分比）
-        public static readonly DependencyProperty CenterShowsTemperatureProperty =
-            DependencyProperty.Register(
-                nameof(CenterShowsTemperature), typeof(bool), typeof(HorizontalBattery),
-                new PropertyMetadata(false, OnCenterShowsTemperatureChanged));
+        public static readonly StyledProperty<bool> CenterShowsTemperatureProperty =
+            AvaloniaProperty.Register<HorizontalBattery, bool>(nameof(CenterShowsTemperature), false);
 
         // 依赖属性：当前电量值
-        public static readonly DependencyProperty ValueProperty =
-            DependencyProperty.Register(
-                nameof(Value), typeof(double), typeof(HorizontalBattery),
-                new PropertyMetadata(0.0, OnValueOrMaximumChanged));
+        public static readonly StyledProperty<double> ValueProperty =
+            AvaloniaProperty.Register<HorizontalBattery, double>(nameof(Value), 0.0);
 
         // 依赖属性：最大电量
-        public static readonly DependencyProperty MaximumProperty =
-            DependencyProperty.Register(
-                nameof(Maximum), typeof(double), typeof(HorizontalBattery),
-                new PropertyMetadata(100.0, OnValueOrMaximumChanged));
+        public static readonly StyledProperty<double> MaximumProperty =
+            AvaloniaProperty.Register<HorizontalBattery, double>(nameof(Maximum), 100.0);
 
         public double Value
         {
-            get => (double)GetValue(ValueProperty);
+            get => GetValue(ValueProperty);
             set => SetValue(ValueProperty, value);
         }
 
         public double Maximum
         {
-            get => (double)GetValue(MaximumProperty);
+            get => GetValue(MaximumProperty);
             set => SetValue(MaximumProperty, value);
         }
 
         public bool UseSmoothAnimation
         {
-            get => (bool)GetValue(UseSmoothAnimationProperty);
+            get => GetValue(UseSmoothAnimationProperty);
             set => SetValue(UseSmoothAnimationProperty, value);
         }
 
         public double CriticalThreshold
         {
-            get => (double)GetValue(CriticalThresholdProperty);
+            get => GetValue(CriticalThresholdProperty);
             set => SetValue(CriticalThresholdProperty, value);
         }
 
         public bool IsBlinkOnCritical
         {
-            get => (bool)GetValue(IsBlinkOnCriticalProperty);
+            get => GetValue(IsBlinkOnCriticalProperty);
             set => SetValue(IsBlinkOnCriticalProperty, value);
         }
 
         public bool IsCharging
         {
-            get => (bool)GetValue(IsChargingProperty);
+            get => GetValue(IsChargingProperty);
             set => SetValue(IsChargingProperty, value);
         }
 
         public string TemperatureText
         {
-            get => (string)GetValue(TemperatureTextProperty);
+            get => GetValue(TemperatureTextProperty);
             set => SetValue(TemperatureTextProperty, value);
         }
 
         public bool CenterShowsTemperature
         {
-            get => (bool)GetValue(CenterShowsTemperatureProperty);
+            get => GetValue(CenterShowsTemperatureProperty);
             set => SetValue(CenterShowsTemperatureProperty, value);
         }
 
         public bool AutoRotateCenter
         {
-            get => (bool)GetValue(AutoRotateCenterProperty);
+            get => GetValue(AutoRotateCenterProperty);
             set => SetValue(AutoRotateCenterProperty, value);
         }
 
         public int RotateIntervalSeconds
         {
-            get => (int)GetValue(RotateIntervalSecondsProperty);
+            get => GetValue(RotateIntervalSecondsProperty);
             set => SetValue(RotateIntervalSecondsProperty, value);
         }
 
@@ -148,48 +123,38 @@ namespace test1
         {
             _centerRotateTimer?.Stop();
             _centerRotateTimer = null;
+            _widthTween.Stop();
+            _blinkTween.Stop();
+            _chargeTween.Stop();
+            _blinking = _chargingShown = false;
         }
 
-        private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+        private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
         {
             UpdateBatteryDisplay();
         }
 
-        private static void OnValueOrMaximumChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            var battery = (HorizontalBattery)d;
-            battery.UpdateBatteryDisplay();
+            base.OnPropertyChanged(change);
+            if (PercentageText == null)
+                return; // still constructing
+
+            if (change.Property == ValueProperty || change.Property == MaximumProperty)
+                UpdateBatteryDisplay();
+            else if (change.Property == IsChargingProperty)
+                UpdateChargingVisual(IsCharging);
+            else if (change.Property == TemperatureTextProperty || change.Property == CenterShowsTemperatureProperty)
+                UpdateCenterText();
+            else if (change.Property == AutoRotateCenterProperty || change.Property == RotateIntervalSecondsProperty)
+                SetupCenterRotateTimer();
         }
 
-        private static void OnChargingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var battery = (HorizontalBattery)d;
-            battery.UpdateChargingVisual((bool)e.NewValue);
-        }
-
-        private static void OnTemperatureTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var battery = (HorizontalBattery)d;
-            battery.UpdateCenterText();
-        }
-
-        private static void OnCenterShowsTemperatureChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var battery = (HorizontalBattery)d;
-            battery.UpdateCenterText();
-        }
-
-        private static void OnAutoRotateCenterChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var battery = (HorizontalBattery)d;
-            battery.SetupCenterRotateTimer();
-        }
-
-        private static void OnRotateIntervalSecondsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var battery = (HorizontalBattery)d;
-            battery.SetupCenterRotateTimer();
-        }
+        private readonly Tween _widthTween = new();
+        private readonly Tween _blinkTween = new();
+        private readonly Tween _chargeTween = new();
+        private bool _blinking;
+        private bool _chargingShown;
 
         private void UpdateBatteryDisplay()
         {
@@ -198,21 +163,16 @@ namespace test1
             double percentage = Math.Clamp(Value / Maximum, 0.0, 1.0);
 
             // 更新电量填充宽度（减去边距与边框）
-            double maxFillWidth = Math.Max(0, BatteryOutline.ActualWidth - 8);
+            double maxFillWidth = Math.Max(0, BatteryOutline.Bounds.Width - 8);
             double targetWidth = maxFillWidth * percentage;
             if (UseSmoothAnimation)
             {
-                var anim = new DoubleAnimation
-                {
-                    To = targetWidth,
-                    Duration = TimeSpan.FromMilliseconds(250),
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                };
-                ChargeLevelFill.BeginAnimation(FrameworkElement.WidthProperty, anim);
+                double current = double.IsNaN(ChargeLevelFill.Width) ? 0 : ChargeLevelFill.Width;
+                _widthTween.Start(current, targetWidth, TimeSpan.FromMilliseconds(250), w => ChargeLevelFill.Width = w, easeOut: true);
             }
             else
             {
-                ChargeLevelFill.BeginAnimation(FrameworkElement.WidthProperty, null);
+                _widthTween.Stop();
                 ChargeLevelFill.Width = targetWidth;
             }
 
@@ -222,21 +182,25 @@ namespace test1
             else if (percentage < 0.20)
                 ChargeLevelFill.Fill = new SolidColorBrush(Colors.Yellow);
             else
-                ChargeLevelFill.Fill = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFB876DD"));
+                ChargeLevelFill.Fill = new SolidColorBrush((Avalonia.Media.Color)WpfCompat.ColorConverter.ConvertFromString("#FFB876DD"));
 
             // 更新中央信息文本（百分比 + 温度）
             UpdateCenterText(percentage);
 
             // 低电量闪烁控制
-            var blink = TryFindResource("BlinkStoryboard") as Storyboard;
-            if (IsBlinkOnCritical && percentage <= CriticalThreshold)
+            bool shouldBlink = IsBlinkOnCritical && percentage <= CriticalThreshold;
+            if (shouldBlink != _blinking)
             {
-                blink?.Begin(this, true);
-            }
-            else
-            {
-                blink?.Stop(this);
-                ChargeLevelFill.Opacity = 1.0;
+                _blinking = shouldBlink;
+                if (shouldBlink)
+                {
+                    _blinkTween.Start(1, 0.35, TimeSpan.FromSeconds(0.6), o => ChargeLevelFill.Opacity = o, repeat: true, autoReverse: true);
+                }
+                else
+                {
+                    _blinkTween.Stop();
+                    ChargeLevelFill.Opacity = 1.0;
+                }
             }
 
             // 充电效果可视性与动画控制（百分比100%时可隐藏）
@@ -256,17 +220,21 @@ namespace test1
 
         private void UpdateChargingVisual(bool active)
         {
-            var chargingSb = TryFindResource("ChargingStoryboard") as Storyboard;
-            if (active)
+            ChargingOverlay.IsVisible = active;
+            if (active == _chargingShown)
+                return;
+            _chargingShown = active;
+            if (!active)
             {
-                ChargingOverlay.Visibility = Visibility.Visible;
-                chargingSb?.Begin(this, true);
+                _chargeTween.Stop();
+                return;
             }
-            else
+            var stops = ((LinearGradientBrush)ChargingOverlay.Fill!).GradientStops;
+            _chargeTween.Start(0, 1, TimeSpan.FromSeconds(2), offset =>
             {
-                chargingSb?.Stop(this);
-                ChargingOverlay.Visibility = Visibility.Collapsed;
-            }
+                for (int i = 0; i < stops.Count; i++)
+                    stops[i].Offset = offset + i * 0.2;
+            }, repeat: true);
         }
 
         private void SetupCenterRotateTimer()

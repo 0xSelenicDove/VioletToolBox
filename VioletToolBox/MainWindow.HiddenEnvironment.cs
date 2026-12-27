@@ -7,11 +7,6 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Threading;
 
 namespace WpfApp1
 {
@@ -84,24 +79,24 @@ namespace WpfApp1
             var backupAssistantView = this.FindName("BackupAssistantView") as Grid;
             var violetDownloadView = this.FindName("VioletDownloadView") as Grid;
 
-            if (homeView != null) homeView.Visibility = Visibility.Collapsed;
-            if (screenMirrorView != null) screenMirrorView.Visibility = Visibility.Collapsed;
-            if (basicFlashView != null) basicFlashView.Visibility = Visibility.Collapsed;
-            if (fastbootVisualizationView != null) fastbootVisualizationView.Visibility = Visibility.Collapsed;
-            if (hiddenEnvironmentView != null) hiddenEnvironmentView.Visibility = Visibility.Visible;
-            if (downloadView != null) downloadView.Visibility = Visibility.Collapsed;
-            if (aboutToolView != null) aboutToolView.Visibility = Visibility.Collapsed;
-            if (systemZoneView != null) systemZoneView.Visibility = Visibility.Collapsed;
-            if (oujiaFlashView != null) oujiaFlashView.Visibility = Visibility.Collapsed;
-            if (autorootView != null) autorootView.Visibility = Visibility.Collapsed;
-            if (appManagementView != null) appManagementView.Visibility = Visibility.Collapsed;
-            if (androidGeneralView != null) androidGeneralView.Visibility = Visibility.Collapsed;
-            if (payloadView != null) payloadView.Visibility = Visibility.Collapsed;
-            if (romDownloadView != null) romDownloadView.Visibility = Visibility.Collapsed;
-            if (edlFlashView != null) edlFlashView.Visibility = Visibility.Collapsed;
-            if (colorOSAssistantView != null) colorOSAssistantView.Visibility = Visibility.Collapsed;
-            if (backupAssistantView != null) backupAssistantView.Visibility = Visibility.Collapsed;
-            if (violetDownloadView != null) violetDownloadView.Visibility = Visibility.Collapsed;
+            if (homeView != null) homeView.IsVisible = false;
+            if (screenMirrorView != null) screenMirrorView.IsVisible = false;
+            if (basicFlashView != null) basicFlashView.IsVisible = false;
+            if (fastbootVisualizationView != null) fastbootVisualizationView.IsVisible = false;
+            if (hiddenEnvironmentView != null) hiddenEnvironmentView.IsVisible = true;
+            if (downloadView != null) downloadView.IsVisible = false;
+            if (aboutToolView != null) aboutToolView.IsVisible = false;
+            if (systemZoneView != null) systemZoneView.IsVisible = false;
+            if (oujiaFlashView != null) oujiaFlashView.IsVisible = false;
+            if (autorootView != null) autorootView.IsVisible = false;
+            if (appManagementView != null) appManagementView.IsVisible = false;
+            if (androidGeneralView != null) androidGeneralView.IsVisible = false;
+            if (payloadView != null) payloadView.IsVisible = false;
+            if (romDownloadView != null) romDownloadView.IsVisible = false;
+            if (edlFlashView != null) edlFlashView.IsVisible = false;
+            if (colorOSAssistantView != null) colorOSAssistantView.IsVisible = false;
+            if (backupAssistantView != null) backupAssistantView.IsVisible = false;
+            if (violetDownloadView != null) violetDownloadView.IsVisible = false;
 
             // 更新按钮状态
             UpdateButtonStates("HiddenEnvironment");
@@ -113,7 +108,7 @@ namespace WpfApp1
 
         private void SelectHiddenRootZipButton_Click(object sender, RoutedEventArgs e)
         {
-            Microsoft.Win32.OpenFileDialog openFileDialog = new Microsoft.Win32.OpenFileDialog
+            WpfCompat.OpenFileDialog openFileDialog = new WpfCompat.OpenFileDialog
             {
                 Title = "选择隐藏环境资源包7z文件",
                 Filter = "7z压缩包 (*.7z)|*.7z|所有文件 (*.*)|*.*",
@@ -123,14 +118,14 @@ namespace WpfApp1
             if (openFileDialog.ShowDialog() == true)
             {
                 HiddenRootZipPathTextBox.Text = openFileDialog.FileName;
-                HiddenRootZipPathTextBox.Foreground = System.Windows.Media.Brushes.Black;
+                HiddenRootZipPathTextBox.Foreground = Avalonia.Media.Brushes.Black;
             }
         }
 
         // 隐藏ROOT方案复选框互斥逻辑
         private void HiddenRootScheme_Checked(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.CheckBox checkedBox)
+            if (sender is Avalonia.Controls.CheckBox checkedBox)
             {
                 // 取消其他复选框的勾选
                 if (checkedBox != MagiskAlpha28104CheckBox)
@@ -161,7 +156,7 @@ namespace WpfApp1
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"无法打开浏览器: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"无法打开浏览器: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -171,7 +166,7 @@ namespace WpfApp1
             try
             {
                 // APK文件名和显示名称映射
-                var apkMapping = new Dictionary<System.Windows.Controls.CheckBox, (string fileName, string displayName)>
+                var apkMapping = new Dictionary<Avalonia.Controls.CheckBox, (string fileName, string displayName)>
                 {
                     { DetectApp1CheckBox, ("1.apk", "momo") },
                     { DetectApp7CheckBox, ("7.apk", "应用检测") },
@@ -227,12 +222,12 @@ namespace WpfApp1
                 }
 
                 // 解压资源包
-                string programDir = AppDomain.CurrentDomain.BaseDirectory;
-                string sevenZipPath = Path.Combine(programDir, "bin", "7z.exe");
+                string programDir = AppPaths.Data;
+                string sevenZipPath = MacTools.Find("7z");
 
                 if (!File.Exists(sevenZipPath))
                 {
-                    AddHiddenRootLog("错误", $"未找到 7z.exe: {sevenZipPath}");
+                    AddHiddenRootLog("错误", $"未找到 7z: {sevenZipPath}");
                     return;
                 }
 
@@ -757,7 +752,7 @@ namespace WpfApp1
         {
             var tcs = new TaskCompletionSource<string>();
 
-            var dialog = new Window
+            var dialog = new WpfWindow
             {
                 Title = "选择ROOT管理器",
                 Width = 400,
@@ -788,21 +783,21 @@ namespace WpfApp1
             var checkBoxPanel = new StackPanel 
             { 
                 Margin = new Thickness(0, 0, 0, 15),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
             };
             Grid.SetRow(checkBoxPanel, 1);
 
-            var radioButtons = new List<System.Windows.Controls.RadioButton>();
+            var radioButtons = new List<Avalonia.Controls.RadioButton>();
             foreach (var choice in choices)
             {
-                var radioButton = new System.Windows.Controls.RadioButton
+                var radioButton = new Avalonia.Controls.RadioButton
                 {
                     Content = choice,
                     FontSize = 13,
                     Margin = new Thickness(20, 8, 20, 8),
                     GroupName = "RootManager",
-                    VerticalContentAlignment = System.Windows.VerticalAlignment.Center,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Left
+                    VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left
                 };
                 
                 if (radioButtons.Count == 0)
@@ -818,12 +813,12 @@ namespace WpfApp1
             // 按钮容器
             var buttonPanel = new StackPanel
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
             };
             Grid.SetRow(buttonPanel, 2);
 
-            var confirmButton = new System.Windows.Controls.Button
+            var confirmButton = new Avalonia.Controls.Button
             {
                 Content = "确定",
                 Width = 80,
@@ -837,7 +832,7 @@ namespace WpfApp1
                 dialog.Close();
             };
 
-            var cancelButton = new System.Windows.Controls.Button
+            var cancelButton = new Avalonia.Controls.Button
             {
                 Content = "取消",
                 Width = 80,
@@ -860,41 +855,41 @@ namespace WpfApp1
         }
 
         // 模块ListBox拖放事件 - DragEnter
-        private void ModuleListBox_DragEnter(object sender, System.Windows.DragEventArgs e)
+        private void ModuleListBox_DragEnter(object sender, Avalonia.Input.DragEventArgs e)
         {
-            if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+            if (e.Data.GetDataPresent(WpfCompat.DataFormats.FileDrop))
             {
-                e.Effects = System.Windows.DragDropEffects.Copy;
+                e.DragEffects = Avalonia.Input.DragDropEffects.Copy;
             }
             else
             {
-                e.Effects = System.Windows.DragDropEffects.None;
+                e.DragEffects = Avalonia.Input.DragDropEffects.None;
             }
             e.Handled = true;
         }
 
         // 模块ListBox拖放事件 - DragOver
-        private void ModuleListBox_DragOver(object sender, System.Windows.DragEventArgs e)
+        private void ModuleListBox_DragOver(object sender, Avalonia.Input.DragEventArgs e)
         {
-            if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+            if (e.Data.GetDataPresent(WpfCompat.DataFormats.FileDrop))
             {
-                e.Effects = System.Windows.DragDropEffects.Copy;
+                e.DragEffects = Avalonia.Input.DragDropEffects.Copy;
             }
             else
             {
-                e.Effects = System.Windows.DragDropEffects.None;
+                e.DragEffects = Avalonia.Input.DragDropEffects.None;
             }
             e.Handled = true;
         }
 
         // 模块ListBox拖放事件 - Drop
-        private void ModuleListBox_Drop(object sender, System.Windows.DragEventArgs e)
+        private void ModuleListBox_Drop(object sender, Avalonia.Input.DragEventArgs e)
         {
             try
             {
-                if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+                if (e.Data.GetDataPresent(WpfCompat.DataFormats.FileDrop))
                 {
-                    string[] files = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
+                    string[] files = (string[])e.Data.GetData(WpfCompat.DataFormats.FileDrop);
                     
                     // 只过滤.zip文件
                     var zipFiles = files.Where(f => Path.GetExtension(f).Equals(".zip", StringComparison.OrdinalIgnoreCase))
@@ -971,7 +966,7 @@ namespace WpfApp1
             {
                 AddHiddenRootLog("信息", "打开文件选择对话框...");
                 
-                var openFileDialog = new Microsoft.Win32.OpenFileDialog
+                var openFileDialog = new WpfCompat.OpenFileDialog
                 {
                     Title = "选择模块文件",
                     Filter = "ZIP文件 (*.zip)|*.zip|所有文件 (*.*)|*.*",
@@ -1044,7 +1039,7 @@ namespace WpfApp1
             catch (Exception ex)
             {
                 AddHiddenRootLog("错误", $"选择文件失败: {ex.Message}");
-                System.Windows.MessageBox.Show($"选择文件失败: {ex.Message}\n\n{ex.StackTrace}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show($"选择文件失败: {ex.Message}\n\n{ex.StackTrace}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -1139,13 +1134,13 @@ namespace WpfApp1
                         UpdateHiddenRootProgress(2, "正在准备资源包");
 
                         // 1. 重命名并解压7z文件
-                        string programDir = AppDomain.CurrentDomain.BaseDirectory;
-                        string sevenZipPath = Path.Combine(programDir, "bin", "7z.exe");
+                        string programDir = AppPaths.Data;
+                        string sevenZipPath = MacTools.Find("7z");
 
                         if (!File.Exists(sevenZipPath))
                         {
-                            AddHiddenRootLog("错误", $"未找到7z.exe: {sevenZipPath}");
-                            FailHiddenRootProgress("缺少7z.exe");
+                            AddHiddenRootLog("错误", $"未找到7z: {sevenZipPath}");
+                            FailHiddenRootProgress("缺少7z");
                             return;
                         }
 
@@ -1559,7 +1554,7 @@ namespace WpfApp1
                     {
                         FailHiddenRootProgress(ex.Message);
                         AddHiddenRootLog("错误", $"操作过程中发生错误: {ex.Message}");
-                        System.Windows.MessageBox.Show($"操作失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                        WpfCompat.MessageBox.Show($"操作失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                     finally
                     {
@@ -1591,13 +1586,13 @@ namespace WpfApp1
                 HiddenRootProgressBar.Tag = status;
             }
 
-            if (Dispatcher.CheckAccess())
+            if (UiDispatcher.Current.CheckAccess())
             {
                 Update();
             }
             else
             {
-                Dispatcher.Invoke(Update);
+                UiDispatcher.Current.Invoke(Update);
             }
         }
 
@@ -1613,7 +1608,7 @@ namespace WpfApp1
         {
             try
             {
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string selectedSerial = GetSelectedDeviceSerial();
                 var startInfo = new ProcessStartInfo
                 {
@@ -1625,8 +1620,8 @@ namespace WpfApp1
                     StandardOutputEncoding = new UTF8Encoding(false),
                     StandardErrorEncoding = new UTF8Encoding(false),
                     WorkingDirectory = File.Exists(adbPath)
-                        ? (Path.GetDirectoryName(adbPath) ?? AppDomain.CurrentDomain.BaseDirectory)
-                        : AppDomain.CurrentDomain.BaseDirectory
+                        ? (Path.GetDirectoryName(adbPath) ?? AppPaths.Data)
+                        : AppPaths.Data
                 };
 
                 if (!string.IsNullOrWhiteSpace(selectedSerial))
@@ -1730,7 +1725,7 @@ namespace WpfApp1
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                string adbPath = GetToolPath("adb.exe");
+                string adbPath = GetToolPath("adb");
                 string selectedSerial = GetSelectedDeviceSerial();
                 string arguments = string.IsNullOrWhiteSpace(selectedSerial)
                     ? command
@@ -1745,8 +1740,8 @@ namespace WpfApp1
                     RedirectStandardError = true,
                     CreateNoWindow = true,
                     WorkingDirectory = File.Exists(adbPath)
-                        ? (Path.GetDirectoryName(adbPath) ?? AppDomain.CurrentDomain.BaseDirectory)
-                        : AppDomain.CurrentDomain.BaseDirectory
+                        ? (Path.GetDirectoryName(adbPath) ?? AppPaths.Data)
+                        : AppPaths.Data
                 };
 
                 process = Process.Start(startInfo);
@@ -1822,10 +1817,10 @@ namespace WpfApp1
 
         private void CompleteWipeCheckBox_Checked(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.CheckBox checkBox && checkBox.IsChecked == true)
+            if (sender is Avalonia.Controls.CheckBox checkBox && checkBox.IsChecked == true)
             {
-                var keepDataCheckBox = this.FindName("KeepDataCheckBox") as System.Windows.Controls.CheckBox;
-                var wipeAndLockBLCheckBox = this.FindName("WipeAndLockBLCheckBox") as System.Windows.Controls.CheckBox;
+                var keepDataCheckBox = this.FindName("KeepDataCheckBox") as Avalonia.Controls.CheckBox;
+                var wipeAndLockBLCheckBox = this.FindName("WipeAndLockBLCheckBox") as Avalonia.Controls.CheckBox;
                 
                 if (keepDataCheckBox != null) keepDataCheckBox.IsChecked = false;
                 if (wipeAndLockBLCheckBox != null) wipeAndLockBLCheckBox.IsChecked = false;
@@ -1834,10 +1829,10 @@ namespace WpfApp1
 
         private void KeepDataCheckBox_Checked(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.CheckBox checkBox && checkBox.IsChecked == true)
+            if (sender is Avalonia.Controls.CheckBox checkBox && checkBox.IsChecked == true)
             {
-                var completeWipeCheckBox = this.FindName("CompleteWipeCheckBox") as System.Windows.Controls.CheckBox;
-                var wipeAndLockBLCheckBox = this.FindName("WipeAndLockBLCheckBox") as System.Windows.Controls.CheckBox;
+                var completeWipeCheckBox = this.FindName("CompleteWipeCheckBox") as Avalonia.Controls.CheckBox;
+                var wipeAndLockBLCheckBox = this.FindName("WipeAndLockBLCheckBox") as Avalonia.Controls.CheckBox;
                 
                 if (completeWipeCheckBox != null) completeWipeCheckBox.IsChecked = false;
                 if (wipeAndLockBLCheckBox != null) wipeAndLockBLCheckBox.IsChecked = false;
@@ -1846,10 +1841,10 @@ namespace WpfApp1
 
         private void WipeAndLockBLCheckBox_Checked_1(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.CheckBox checkBox && checkBox.IsChecked == true)
+            if (sender is Avalonia.Controls.CheckBox checkBox && checkBox.IsChecked == true)
             {
-                var completeWipeCheckBox = this.FindName("CompleteWipeCheckBox") as System.Windows.Controls.CheckBox;
-                var keepDataCheckBox = this.FindName("KeepDataCheckBox") as System.Windows.Controls.CheckBox;
+                var completeWipeCheckBox = this.FindName("CompleteWipeCheckBox") as Avalonia.Controls.CheckBox;
+                var keepDataCheckBox = this.FindName("KeepDataCheckBox") as Avalonia.Controls.CheckBox;
                 
                 if (completeWipeCheckBox != null) completeWipeCheckBox.IsChecked = false;
                 if (keepDataCheckBox != null) keepDataCheckBox.IsChecked = false;
@@ -1869,7 +1864,7 @@ namespace WpfApp1
         private void FlashLogTextBox_TextChanged_2(object sender, TextChangedEventArgs e)
         {
             // 自动滚动到底部
-            if (sender is System.Windows.Controls.TextBox textBox)
+            if (sender is Avalonia.Controls.TextBox textBox)
             {
                 // 确保外层ScrollViewer也滚动到底部
                 var scrollViewer = FindParent<ScrollViewer>(textBox);
@@ -1880,7 +1875,7 @@ namespace WpfApp1
             }
         }
 
-        private void GridSplitter_DragDelta_1(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+        private void GridSplitter_DragDelta_1(object sender, Avalonia.Input.VectorEventArgs e)
         {
 
         }
@@ -1896,7 +1891,7 @@ namespace WpfApp1
         }
 
         // 比特率滑块值变化事件
-        private void BitrateSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        private void BitrateSlider_ValueChanged(object sender, RangeChangedEventArgs e)
         {
             var bitrateValueText = this.FindName("BitrateValueText") as TextBlock;
             if (bitrateValueText != null)
@@ -1906,7 +1901,7 @@ namespace WpfApp1
         }
 
         // 最大帧率滑块值变化事件
-        private void MaxFpsSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        private void MaxFpsSlider_ValueChanged(object sender, RangeChangedEventArgs e)
         {
             var maxFpsValueText = this.FindName("MaxFpsValueText") as TextBlock;
             if (maxFpsValueText != null)
@@ -1916,7 +1911,7 @@ namespace WpfApp1
         }
 
         // 登录缓存滑块值变化事件
-        private void LoginCacheSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        private void LoginCacheSlider_ValueChanged(object sender, RangeChangedEventArgs e)
         {
             var loginCacheValueText = this.FindName("LoginCacheValueText") as TextBlock;
             if (loginCacheValueText != null)
@@ -1941,10 +1936,10 @@ namespace WpfApp1
             try
             {
                 // 获取当前应用程序目录
-                string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string scrcpyPath = Path.Combine(appDirectory, "platform-tools", "scrcpy.exe");
+                string appDirectory = AppPaths.Data;
+                string scrcpyPath = MacTools.Find("scrcpy");
                 
-                // 检查scrcpy.exe是否存在
+                // 检查scrcpy是否存在
                 if (File.Exists(scrcpyPath))
                 {
                     // 获取帧率滑块的值
@@ -2012,7 +2007,7 @@ namespace WpfApp1
                         scrcpyProcess.Exited += (sender, e) =>
                         {
                             AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] scrcpy进程已退出\n");
-                            Dispatcher.BeginInvoke(new Action(() =>
+                            UiDispatcher.Current.BeginInvoke(new Action(() =>
                             {
                                 CloseScrcpyControlBar();
                             }));
@@ -2025,7 +2020,7 @@ namespace WpfApp1
                 }
                 else
                 {
-                    AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] ERROR: 未找到scrcpy.exe文件，请检查platform-tools目录！\n");
+                    AppendToLogTextBox($"[{DateTime.Now:HH:mm:ss}] ERROR: 未找到scrcpy文件，请检查platform-tools目录！\n");
                 }
             }
             catch (Exception ex)
@@ -2062,7 +2057,7 @@ namespace WpfApp1
                 screenMirrorLogFlushTimer.Start();
             }
 
-            if (Dispatcher.CheckAccess())
+            if (UiDispatcher.Current.CheckAccess())
             {
                 StartLogPump();
             }
@@ -2070,7 +2065,7 @@ namespace WpfApp1
             {
                 try
                 {
-                    Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(StartLogPump));
+                    UiDispatcher.Current.BeginInvoke(DispatcherPriority.Background, new Action(StartLogPump));
                 }
                 catch
                 {
@@ -2088,7 +2083,7 @@ namespace WpfApp1
                 batch.Append(message);
             }
 
-            var logTextBox = this.FindName("ScreenMirrorLogTextBox") as System.Windows.Controls.TextBox;
+            var logTextBox = this.FindName("ScreenMirrorLogTextBox") as Avalonia.Controls.TextBox;
             if (logTextBox != null && batch.Length > 0)
             {
                 string batchText = batch.ToString();
@@ -2139,11 +2134,11 @@ namespace WpfApp1
             try
             {
                 // 查找ListBox控件
-                var listBox = this.FindName("FileListTextBox") as System.Windows.Controls.ListBox;
+                var listBox = this.FindName("FileListTextBox") as Avalonia.Controls.ListBox;
                 if (listBox == null)
                 {
                     // 如果没有找到命名的ListBox，尝试查找所有ListBox
-                    listBox = FindVisualChild<System.Windows.Controls.ListBox>(this);
+                    listBox = FindVisualChild<Avalonia.Controls.ListBox>(this);
                 }
 
                 if (listBox != null)
@@ -2152,16 +2147,16 @@ namespace WpfApp1
                     listBox.Items.Add(new FileItem { Name = "正在加载根目录文件...", IsFile = false });
                 }
 
-                // 获取程序目录中的adb.exe路径
-                string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string adbPath = Path.Combine(programDirectory, "platform-tools", "adb.exe");
+                // 获取程序目录中的adb路径
+                string programDirectory = AppPaths.Data;
+                string adbPath = MacTools.Find("adb");
 
                 // 更新上次加载的目录路径和当前路径
                 lastLoadedDirectory = "/sdcard/";
                 currentPath = "/sdcard/";
                 
                 // 更新路径显示
-                var pathTextBox = this.FindName("CurrentPathTextBox") as System.Windows.Controls.TextBox;
+                var pathTextBox = this.FindName("CurrentPathTextBox") as Avalonia.Controls.TextBox;
                 if (pathTextBox != null)
                 {
                     pathTextBox.Text = currentPath;
@@ -2245,10 +2240,10 @@ namespace WpfApp1
             catch (Exception ex)
             {
                 // 查找ListBox并显示错误信息
-                var listBox = this.FindName("FileListTextBox") as System.Windows.Controls.ListBox;
+                var listBox = this.FindName("FileListTextBox") as Avalonia.Controls.ListBox;
                 if (listBox == null)
                 {
-                    listBox = FindVisualChild<System.Windows.Controls.ListBox>(this);
+                    listBox = FindVisualChild<Avalonia.Controls.ListBox>(this);
                 }
 
                 if (listBox != null)
@@ -2266,14 +2261,14 @@ namespace WpfApp1
         {
             return color switch
             {
-                "Red" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38)),
-                "Amber" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6)),
-                "Green" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74)),
-                "Blue" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235)),
-                "Purple" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(124, 58, 237)),
-                "Muted" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139)),
-                "Timestamp" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184)),
-                _ => new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85))
+                "Red" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(220, 38, 38)),
+                "Amber" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(217, 119, 6)),
+                "Green" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(22, 163, 74)),
+                "Blue" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(37, 99, 235)),
+                "Purple" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(124, 58, 237)),
+                "Muted" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(100, 116, 139)),
+                "Timestamp" => new SolidColorBrush(Avalonia.Media.Color.FromRgb(148, 163, 184)),
+                _ => new SolidColorBrush(Avalonia.Media.Color.FromRgb(51, 65, 85))
             };
         }
 
@@ -2354,7 +2349,7 @@ namespace WpfApp1
 
         private void AddHiddenRootLog(string level, string message)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 try
                 {
@@ -2374,13 +2369,13 @@ namespace WpfApp1
                     paragraph.Inlines.Add(new Run(GetHiddenRootLogTag(level, message) + " ")
                     {
                         Foreground = GetHiddenRootTagBrush(level),
-                        FontWeight = FontWeights.SemiBold
+                        FontWeight = FontWeight.SemiBold
                     });
 
                     paragraph.Inlines.Add(new Run(NormalizeHiddenRootLogText(message))
                     {
                         Foreground = GetHiddenRootBodyBrush(level),
-                        FontWeight = level is "成功" or "错误" ? FontWeights.SemiBold : FontWeights.Normal
+                        FontWeight = level is "成功" or "错误" ? FontWeight.SemiBold : FontWeight.Normal
                     });
 
                     HiddenEnvironmentLogTextBox.Document.PagePadding = new Thickness(0);
@@ -2397,7 +2392,7 @@ namespace WpfApp1
         // 在同一行追加日志状态（用于显示OK/Done等状态）
         private void AppendHiddenRootLogStatus(string level, string status)
         {
-            Dispatcher.Invoke(() =>
+            UiDispatcher.Current.Invoke(() =>
             {
                 try
                 {
@@ -2421,7 +2416,7 @@ namespace WpfApp1
                                 "提示" or "信息" => GetHiddenRootLogBrush("Blue"),
                                 _ => GetHiddenRootLogBrush("Body")
                             },
-                            FontWeight = level is "成功" or "错误" ? FontWeights.Bold : FontWeights.SemiBold
+                            FontWeight = level is "成功" or "错误" ? FontWeight.Bold : FontWeight.SemiBold
                         };
 
                         lastParagraph.Inlines.Add(statusRun);

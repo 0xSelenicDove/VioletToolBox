@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using System.Text.RegularExpressions;
-using System.Windows;
-using System.Windows.Controls;
 using SuperFix.Core;
 using SuperFix.Services;
 
@@ -17,7 +15,7 @@ public enum RepairSuperLogTone
     Error
 }
 
-public partial class RepairSuperWindow : Window
+public partial class RepairSuperWindow : WpfWindow
 {
     private static readonly BrandOption[] SupportedBrands =
     [
@@ -58,7 +56,7 @@ public partial class RepairSuperWindow : Window
         try
         {
             BrandComboBox.ItemsSource = SupportedBrands;
-            BrandComboBox.DisplayMemberPath = nameof(BrandOption.DisplayName);
+            BrandComboBox.DisplayMemberBinding = new Binding(nameof(BrandOption.DisplayName));
             BrandComboBox.SelectedIndex = 0;
         }
         finally
@@ -201,7 +199,7 @@ public partial class RepairSuperWindow : Window
             SetBusyVisual(true, "正在读取售后包中的 Super 定义...");
             CloudSuperPackageContent content = await _cloudPackageService.ExtractAsync(
                 package,
-                message => Dispatcher.BeginInvoke(() => SetBusyVisual(true, message)),
+                message => UiDispatcher.Current.BeginInvoke(() => SetBusyVisual(true, message)),
                 CancellationToken.None);
             ValidateVersionInfo(content.VersionInfo);
 
@@ -413,7 +411,7 @@ public partial class RepairSuperWindow : Window
     {
         if (visible)
             BusyText.Text = text;
-        BusyOverlay.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        BusyOverlay.IsVisible = visible ? true : false;
     }
 
     private void UpdateActionState()
@@ -428,7 +426,7 @@ public partial class RepairSuperWindow : Window
                                  DeviceComboBox.SelectedItem is string;
     }
 
-    private void Window_Closing(object? sender, CancelEventArgs e)
+    private void Window_Closing(object? sender, WindowClosingEventArgs e)
     {
         if (_busy)
         {
@@ -465,9 +463,9 @@ public partial class RepairSuperWindow : Window
 
     private void ReportBootloaderTransition(string message)
     {
-        if (!Dispatcher.CheckAccess())
+        if (!UiDispatcher.Current.CheckAccess())
         {
-            Dispatcher.BeginInvoke(() => ReportBootloaderTransition(message));
+            UiDispatcher.Current.BeginInvoke(() => ReportBootloaderTransition(message));
             return;
         }
 
