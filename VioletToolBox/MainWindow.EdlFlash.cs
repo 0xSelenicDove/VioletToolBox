@@ -4275,7 +4275,7 @@ namespace WpfApp1
             string tmpPath = Path.Combine(tmpDir, "tmp.xml");
             File.WriteAllText(tmpPath, "<?xml version=\"1.0\" ?><data><power value=\"reset_to_edl\" /></data>");
 
-            string exePath = MacTools.Find("fh_loader");
+            string exePath = EdlUsb.RequireTool("fh_loader");
             if (!File.Exists(exePath))
                 throw new Exception("未找到 fh_loader，请确认程序目录");
             string portArg = portName.StartsWith(@"\\.\", StringComparison.OrdinalIgnoreCase)
@@ -5483,7 +5483,7 @@ namespace WpfApp1
 
             try
             {
-                using var probePort = new SerialPort(normalizedPort);
+                using var probePort = EdlUsb.OpenPort(normalizedPort);
                 probePort.Open();
                 return true;
             }
@@ -7298,7 +7298,7 @@ namespace WpfApp1
             if (string.IsNullOrWhiteSpace(_currentPortName))
                 return partitions;
 
-            string exePath = MacTools.Find("fh_loader");
+            string exePath = EdlUsb.RequireTool("fh_loader");
             if (!File.Exists(exePath))
                 return partitions;
 
@@ -8002,7 +8002,7 @@ namespace WpfApp1
                 throw new Exception("super partition size is invalid");
             long expectedBytes = checked(totalSectors * (long)sectorSize);
 
-            string exePath = MacTools.Find("fh_loader");
+            string exePath = EdlUsb.RequireTool("fh_loader");
             if (!File.Exists(exePath))
                 throw new Exception("fh_loader not found");
 
@@ -10411,7 +10411,7 @@ namespace WpfApp1
             {
                 try
                 {
-                    _currentPort = new SerialPort(_currentPortName);
+                    _currentPort = EdlUsb.OpenPort(_currentPortName);
                     _currentPort.Open();
                     _currentPort.DtrEnable = true;
                     _currentPort.RtsEnable = true;
@@ -11665,7 +11665,7 @@ namespace WpfApp1
         {
             if (string.IsNullOrEmpty(portName))
                 throw new Exception("没有设备连接");
-            string exePath = MacTools.Find("QSaharaServer");
+            string exePath = EdlUsb.RequireTool("QSaharaServer");
             if (!File.Exists(exePath))
                 throw new Exception("未找到 QSaharaServer，请确认程序目录");
 
@@ -11848,7 +11848,7 @@ namespace WpfApp1
                 throw new Exception("没有设备连接");
             if (string.IsNullOrEmpty(programmerPath) || !File.Exists(programmerPath))
                 throw new Exception("引导文件不存在");
-            string exePath = MacTools.Find("QSaharaServer");
+            string exePath = EdlUsb.RequireTool("QSaharaServer");
             if (!File.Exists(exePath))
                 throw new Exception("未找到 QSaharaServer，请确认程序目录");
             Match portMatch = Regex.Match(portName, @"COM(\d+)", RegexOptions.IgnoreCase);
@@ -12143,7 +12143,7 @@ namespace WpfApp1
             if (string.IsNullOrEmpty(programmerPath) || !File.Exists(programmerPath))
                 throw new Exception("OPLUS firehose 文件不存在");
 
-            string exePath = MacTools.Find("QSaharaServer");
+            string exePath = EdlUsb.RequireTool("QSaharaServer");
             if (!File.Exists(exePath))
                 throw new Exception("未找到 QSaharaServer，请确认程序目录");
 
@@ -12232,7 +12232,7 @@ namespace WpfApp1
             string workingDirectory,
             int timeoutMs = 20000)
         {
-            string exePath = MacTools.Find("fh_loader");
+            string exePath = EdlUsb.RequireTool("fh_loader");
             if (!File.Exists(exePath))
                 throw new Exception("未找到 fh_loader，请确认程序目录");
             Directory.CreateDirectory(workingDirectory);
@@ -12278,7 +12278,7 @@ namespace WpfApp1
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
                 throw new Exception(logText + "文件不存在");
 
-            string exePath = MacTools.Find("fh_loader");
+            string exePath = EdlUsb.RequireTool("fh_loader");
             string configureArg = GetFhLoaderSkipConfigureArg(exePath);
             string portArg = NormalizeEdlPortArg(portName);
             string outputDir = Path.GetDirectoryName(filePath) ?? AppPaths.Data;
@@ -12319,7 +12319,7 @@ namespace WpfApp1
             Directory.CreateDirectory(dir);
             File.WriteAllText(xmlPath, xmlContent, Encoding.UTF8);
 
-            string exePath = MacTools.Find("fh_loader");
+            string exePath = EdlUsb.RequireTool("fh_loader");
             string configureArg = GetFhLoaderSkipConfigureArg(exePath);
             string portArg = NormalizeEdlPortArg(portName);
             string args = $"--port={portArg} --sendxml=\"{Path.GetFileName(xmlPath)}\" --noprompt {configureArg} --mainoutputdir=.\\";
@@ -12428,7 +12428,7 @@ namespace WpfApp1
                     _log("获取设备配置超时，尝试重新打开端口", "warn");
                     string portName = _currentPortName
                         ?? throw new EdlReadFailureException("重新打开端口失败：端口名称为空", true);
-                    _currentPort = new SerialPort(portName);
+                    _currentPort = EdlUsb.OpenPort(portName);
                     _currentPort.Open();
                     _currentPort.DtrEnable = true;
                     _currentPort.RtsEnable = true;
@@ -12444,6 +12444,8 @@ namespace WpfApp1
 
         public void PrepareForOperation(string loaderPath, bool sendLoader, bool manualAuth, EdlOplusLoaderPackage? oplusLoaderPackage = null)
         {
+            throw new PlatformNotSupportedException(EdlUsb.UnsupportedNotice);
+#pragma warning disable CS0162 // Kept so upstream changes still merge, and for when EDL has been tested on macOS.
             try
             {
                 ThrowIfStopRequested();
@@ -12510,7 +12512,7 @@ namespace WpfApp1
                         ThrowIfStopRequested();
                         try
                         {
-                            _currentPort = new SerialPort(_currentPortName);
+                            _currentPort = EdlUsb.OpenPort(_currentPortName);
                             _currentPort.Open();
                             openEx = null;
                             break;
@@ -12702,5 +12704,6 @@ namespace WpfApp1
                 throw;
             }
         }
+#pragma warning restore CS0162
     }
 }

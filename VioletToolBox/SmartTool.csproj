@@ -32,6 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="VioletToolBox.Tests" />
     <Compile Remove="Payload_Dumper_C#\App.xaml.cs;Payload_Dumper_C#\AssemblyInfo.cs;Payload_Dumper_C#\MainWindow.xaml.cs" />
     <Protobuf Include="Payload_Dumper_C#\Protos\update_metadata.proto" GrpcServices="None" />
     <AvaloniaResource Include="images\**;*.png;*.jpg;logo2.ico" />

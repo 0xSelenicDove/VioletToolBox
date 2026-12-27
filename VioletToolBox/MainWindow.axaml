@@ -4026,7 +4026,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock
                             Grid.Column="0"
-                            Text=""
+                            Text="🔍"
                             FontSize="13"
                             Foreground="#FF94A3B8"
                             VerticalAlignment="Center" />
@@ -10017,7 +10017,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock
                             Grid.Column="0"
-                            Text=""
+                            Text="🔍"
                             FontSize="13"
                             Foreground="#FF94A3B8"
                             VerticalAlignment="Center" />
@@ -10836,7 +10836,7 @@
                   </ControlTheme>
                 </Button.Theme>
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="" FontSize="13" VerticalAlignment="Center" />
+                  <TextBlock Text="🌐" FontSize="13" VerticalAlignment="Center" />
                   <TextBlock
                       x:Name="LanguageSwitchLabel"
                       Text="EN"

@@ -27,6 +27,106 @@
     <Style Selector="^:disabled /template/ Border#Root"><Setter Property="Opacity" Value="0.45" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="{x:Type Button}" TargetType="Button" BasedOn="{StaticResource BaseButton}" />
+  <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#FF263142" />
+    <Setter Property="Padding" Value="6,0,0,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*" Background="{TemplateBinding Background}">
+          <Border Name="Box" Width="15" Height="15" CornerRadius="3" Background="White" BorderBrush="#FF8A94A6"
+                  BorderThickness="1" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+            <Path Data="M0,3.5 L3,6.5 L8.5,0" Stroke="White" StrokeThickness="1.8" IsVisible="False"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}"
+                            Foreground="{TemplateBinding Foreground}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#Box">
+      <Setter Property="BorderBrush" Value="#FF0078D7" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Box">
+      <Setter Property="Background" Value="#FF0078D7" />
+      <Setter Property="BorderBrush" Value="#FF0078D7" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Box > :is(Control)">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type RadioButton}" TargetType="RadioButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#FF263142" />
+    <Setter Property="Padding" Value="6,0,0,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*" Background="{TemplateBinding Background}">
+          <Border Name="Box" Width="15" Height="15" CornerRadius="7.5" Background="White" BorderBrush="#FF8A94A6"
+                  BorderThickness="1" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+            <Ellipse Width="5" Height="5" Fill="White" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}"
+                            Foreground="{TemplateBinding Foreground}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#Box">
+      <Setter Property="BorderBrush" Value="#FF0078D7" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Box">
+      <Setter Property="Background" Value="#FF0078D7" />
+      <Setter Property="BorderBrush" Value="#FF0078D7" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Box > :is(Control)">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type DataGridColumnHeader}" TargetType="DataGridColumnHeader">
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="SeparatorBrush" Value="#FFD5D9E2" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Margin="{TemplateBinding Padding}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Path Name="SortIcon" Grid.Column="1" Data="M0,4 L4,0 L8,4" Stroke="#FF64748B" StrokeThickness="1.2"
+                  VerticalAlignment="Center" Margin="0,0,5,0" IsVisible="False" />
+            <Rectangle Name="VerticalSeparator" Grid.Column="2" Width="1" Fill="{TemplateBinding SeparatorBrush}"
+                       IsVisible="{TemplateBinding AreSeparatorsVisible}" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:sortascending /template/ Path#SortIcon">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:sortdescending /template/ Path#SortIcon">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="RenderTransform" Value="rotate(180deg)" />
+    </Style>
+  </ControlTheme>
   <ControlTheme x:Key="{x:Type c:GroupBox}" TargetType="c:GroupBox">
     <Setter Property="Padding" Value="8" />
     <Setter Property="BorderThickness" Value="1" />

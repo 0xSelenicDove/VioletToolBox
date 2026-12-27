@@ -24,6 +24,14 @@ namespace WpfApp1
         public const string UnsupportedNotice =
             "已识别到 9008 设备，但 macOS 版的 EDL 读写尚未在真机上验证，为避免损坏设备，暂不开放";
 
+        /// <summary>Stands in for opening the device's serial port, which macOS does not provide.</summary>
+        internal static System.IO.Ports.SerialPort OpenPort(string? portName) =>
+            throw new PlatformNotSupportedException(UnsupportedNotice);
+
+        /// <summary>Stands in for locating Qualcomm's flashing programs.</summary>
+        internal static string RequireTool(string name) =>
+            throw new PlatformNotSupportedException(UnsupportedNotice);
+
         /// <summary>Connected devices. Callers poll often, so results are reused briefly.</summary>
         public static IReadOnlyList<(string Id, string Name)> FindDevices()
         {

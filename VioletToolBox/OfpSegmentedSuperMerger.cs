@@ -308,7 +308,7 @@ internal static class OfpSegmentedSuperMerger
                    CopyBufferSize,
                    FileOptions.RandomAccess))
         {
-            ntfsSparse = TryEnableSparseFile(output.SafeFileHandle);
+            ntfsSparse = LeavesHolesUnallocated(outputPath);
             EnsureOutputCapacity(
                 outputPath,
                 ntfsSparse ? estimatedWrittenBytes : first.ExpandedLength);
@@ -735,10 +735,9 @@ internal static class OfpSegmentedSuperMerger
         }
     }
 
-    private static bool TryEnableSparseFile(SafeFileHandle handle)
-    {
-        return true; // APFS leaves skipped ranges unallocated without being asked
-    }
+    /// <summary>APFS stores skipped ranges as holes without being asked; exFAT and HFS+ disks do not.</summary>
+    private static bool LeavesHolesUnallocated(string path) =>
+        AppPaths.DriveFor(path).DriveFormat.Equals("apfs", StringComparison.OrdinalIgnoreCase);
 
     private static void SeekForward(Stream stream, long bytes)
     {

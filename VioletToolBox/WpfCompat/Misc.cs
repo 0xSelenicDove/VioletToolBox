@@ -33,8 +33,6 @@ public class SvgViewbox : Image
     public static new readonly StyledProperty<Uri?> SourceProperty =
         AvaloniaProperty.Register<SvgViewbox, Uri?>(nameof(Source));
 
-    protected override Type StyleKeyOverride => typeof(Image);
-
     public new Uri? Source { get => GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
