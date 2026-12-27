@@ -36,11 +36,12 @@ public struct DeviceClient: Sendable {
 
     // MARK: Information
 
+    private static let lockProperty = "ro.boot.flash.locked"
     private static let properties: [(String, String)] = [
         ("品牌", "ro.product.brand"), ("型号", "ro.product.model"), ("代号", "ro.product.device"),
         ("Android 版本", "ro.build.version.release"), ("系统版本", "ro.build.display.id"),
         ("安全补丁", "ro.build.version.security_patch"), ("当前槽位", "ro.boot.slot_suffix"),
-        ("Bootloader", "ro.boot.flash.locked"), ("处理器", "ro.soc.model")
+        ("Bootloader", lockProperty), ("处理器", "ro.soc.model")
     ]
 
     public func details(of device: Device) async throws -> [DeviceDetail] {
@@ -48,7 +49,12 @@ public struct DeviceClient: Sendable {
         case .system, .recovery:
             let properties = Self.parseProperties(try await shell(device, "getprop"))
             let kernel = try await shell(device, "uname -r").trimmingCharacters(in: .whitespacesAndNewlines)
-            return Self.properties.map { DeviceDetail(name: $0, value: Self.describe($1, properties[$1] ?? "")) }
+            // Prints the path of a root program, or nothing. It does not ask for root, and finding none is not an error.
+            let isRooted = try await shell(device, "command -v su || command -v magisk || true").hasPrefix("/")
+            return Self.properties.map { name, key in
+                let value = properties[key] ?? ""
+                return DeviceDetail(name: name, value: key == Self.lockProperty ? Self.lockState(value, isRooted: isRooted) : Self.describe(key, value))
+            }
                 + [DeviceDetail(name: "内核版本", value: kernel)]
         case .fastboot:
             let text = try await variables(device)
@@ -71,11 +77,19 @@ public struct DeviceClient: Sendable {
         }.first
     }
 
+    /// Root managers such as Magisk rewrite this property to "locked", but a locked bootloader
+    /// would not have started a rooted system.
+    static func lockState(_ value: String, isRooted: Bool) -> String {
+        switch value {
+        case "": "--"
+        case "0": "已解锁"
+        default: isRooted ? "已解锁（检测到 Root）" : "已锁定"
+        }
+    }
+
     private static func describe(_ key: String, _ value: String) -> String {
         switch (key, value) {
         case (_, ""): "--"
-        case ("ro.boot.flash.locked", "0"): "已解锁"
-        case ("ro.boot.flash.locked", _): "已锁定"
         case ("ro.boot.slot_suffix", _): value.replacing("_", with: "").uppercased()
         default: value
         }

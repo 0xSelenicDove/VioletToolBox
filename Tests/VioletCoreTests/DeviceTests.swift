@@ -25,6 +25,20 @@ final class DeviceTests: XCTestCase {
         XCTAssertEqual(values["品牌"], "--")
     }
 
+    func testRootOverridesALockedProperty() async throws {
+        for (locked, root, expected) in [("1", "/product/bin/su\n", "已解锁（检测到 Root）"), ("1", "", "已锁定"), ("0", "", "已解锁"), ("0", "/product/bin/su\n", "已解锁")] {
+            let runner = FakeRunner { call in
+                switch call.last {
+                case "getprop": text("[ro.boot.flash.locked]: [\(locked)]")
+                case let command? where command.contains("command -v su"): text(root)
+                default: text("")
+                }
+            }
+            let details = try await DeviceClient(runner: runner).details(of: system)
+            XCTAssertEqual(details.first { $0.name == "Bootloader" }?.value, expected)
+        }
+    }
+
     func testFlashRefusesIrreplaceablePartitionsWithoutRunningAnything() async throws {
         let runner = FakeRunner(), client = DeviceClient(runner: runner)
         let image = try temporaryFolder().appending(path: "x.img")
