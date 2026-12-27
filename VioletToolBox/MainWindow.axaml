@@ -1015,15 +1015,14 @@
                               </Grid.ColumnDefinitions>
                               <StackPanel Grid.Column="0" HorizontalAlignment="Center">
                                 <Grid Width="150" Height="150">
-                                  <Ellipse Stroke="#E2E8F0" StrokeThickness="12" Stretch="Uniform" />
+                                  <Ellipse Stroke="#E2E8F0" StrokeThickness="12" />
                                   <Ellipse
                                       Stroke="{StaticResource StorageGradient}"
                                       StrokeThickness="{Binding StrokeThickness}"
-                                      Stretch="Uniform"
                                       StrokeDashArray="{Binding StorageDashArray}"
                                       StrokeDashOffset="0">
                                     <Ellipse.RenderTransform>
-                                      <RotateTransform Angle="-90" CenterX="75" CenterY="75" />
+                                      <RotateTransform Angle="-90" />
                                     </Ellipse.RenderTransform>
                                   </Ellipse>
                                   <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -1051,15 +1050,14 @@
                               </StackPanel>
                               <StackPanel Grid.Column="1" HorizontalAlignment="Center">
                                 <Grid Width="150" Height="150">
-                                  <Ellipse Stroke="#E2E8F0" StrokeThickness="12" Stretch="Uniform" />
+                                  <Ellipse Stroke="#E2E8F0" StrokeThickness="12" />
                                   <Ellipse
                                       Stroke="{StaticResource MemoryGradient}"
                                       StrokeThickness="{Binding StrokeThickness}"
-                                      Stretch="Uniform"
                                       StrokeDashArray="{Binding MemoryDashArray}"
                                       StrokeDashOffset="0">
                                     <Ellipse.RenderTransform>
-                                      <RotateTransform Angle="-90" CenterX="75" CenterY="75" />
+                                      <RotateTransform Angle="-90" />
                                     </Ellipse.RenderTransform>
                                   </Ellipse>
                                   <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -10137,20 +10135,18 @@
                         Grid.Row="0"
                         Stroke="#E2E8F0"
                         StrokeThickness="12"
-                        Stretch="Uniform"
                         Width="150"
                         Height="150" />
                     <Ellipse
                         Grid.Row="0"
                         Stroke="{StaticResource FlashProgressGradient}"
                         StrokeThickness="{Binding FlashStrokeThickness}"
-                        Stretch="Uniform"
                         StrokeDashArray="{Binding FlashProgressDashArray}"
                         StrokeDashOffset="0"
                         Width="150"
                         Height="150">
                       <Ellipse.RenderTransform>
-                        <RotateTransform Angle="-90" CenterX="75" CenterY="75" />
+                        <RotateTransform Angle="-90" />
                       </Ellipse.RenderTransform>
                     </Ellipse>
                     <StackPanel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">

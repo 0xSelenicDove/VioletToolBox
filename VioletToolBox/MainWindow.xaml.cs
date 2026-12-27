@@ -279,11 +279,11 @@ namespace WpfApp1
         public string StorageText => $"{StorageUsedGB:F2}GB/{_totalStorage}GB";
         public string MemoryText => $"{MemoryUsedGB:F0}GB/{_totalMemory:F0}GB";
 
-        private const double CircleCircumference = 471.239;
+        private const double CircleCircumference = Math.PI * (150 - 12); // through the middle of the line
         public double StrokeThickness => 12;
         private double CircumferenceUnits => CircleCircumference / StrokeThickness;
         public DoubleCollection StorageDashArray => new DoubleCollection { CircumferenceUnits * (_storageUsage / 100), CircumferenceUnits * (1 - _storageUsage / 100) };
-        public DoubleCollection MemoryDashArray => new DoubleCollection { CircumferenceUnits * (_memoryUsage / 100), CircumferenceUnits * (1 - _memory_usage_safe) };
+        public DoubleCollection MemoryDashArray => new DoubleCollection { CircumferenceUnits * (_memoryUsage / 100), CircumferenceUnits * (1 - _memory_usage_safe / 100) };
 
         private double _memory_usage_safe => Math.Max(0, Math.Min(100, _memoryUsage));
 
