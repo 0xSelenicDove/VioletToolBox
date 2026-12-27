@@ -6075,32 +6075,11 @@ namespace WpfApp1
             return "unknown";
         }
 
-        private async Task<string> GetUnlockStateAsync()
-        {
-            string flashLocked = await GetAdbPropertyAsync("ro.boot.flash.locked");
-            if (flashLocked == "0")
-            {
-                return "已解锁";
-            }
-
-            if (flashLocked == "1")
-            {
-                return "未解锁";
-            }
-
-            string deviceState = await GetAdbPropertyAsync("ro.boot.vbmeta.device_state");
-            if (deviceState.Equals("unlocked", StringComparison.OrdinalIgnoreCase))
-            {
-                return "已解锁";
-            }
-
-            if (deviceState.Equals("locked", StringComparison.OrdinalIgnoreCase))
-            {
-                return "未解锁";
-            }
-
-            return string.IsNullOrWhiteSpace(deviceState) ? "unknown" : deviceState;
-        }
+        private async Task<string> GetUnlockStateAsync() => BootloaderState.Describe(
+            await GetAdbPropertyAsync("ro.boot.unlocked"),
+            await GetAdbPropertyAsync("ro.boot.flash.locked"),
+            await GetAdbPropertyAsync("ro.boot.vbmeta.device_state"),
+            await ExecuteAdbCommandWithOutput(BootloaderState.FindRootCommand));
 
         private async Task<string> GetBatteryLevelAsync()
         {
@@ -7359,6 +7338,8 @@ namespace WpfApp1
                     var androidVersionTask = GetCommandOutput(adbPath, $"-s {deviceSerial} shell getprop ro.build.version.release");
                     var unlockStatusTask = GetCommandOutput(adbPath, $"-s {deviceSerial} shell getprop ro.boot.unlocked");
                     var flashLockedTask = GetCommandOutput(adbPath, $"-s {deviceSerial} shell getprop ro.boot.flash.locked");
+                    var deviceStateTask = GetCommandOutput(adbPath, $"-s {deviceSerial} shell getprop ro.boot.vbmeta.device_state");
+                    var rootPathTask = GetCommandOutput(adbPath, $"-s {deviceSerial} {BootloaderState.FindRootCommand}");
                     var slotSuffixTask = GetCommandOutput(adbPath, $"-s {deviceSerial} shell getprop ro.boot.slot_suffix");
                     var selinuxStatusTask = GetCommandOutput(adbPath, $"-s {deviceSerial} shell getenforce");
                     var kernelVersionTask = GetCommandOutput(adbPath, $"-s {deviceSerial} shell uname -r");
@@ -7367,7 +7348,8 @@ namespace WpfApp1
                     // 等待所有任务完成
                     var deviceInfoResults = await Task.WhenAll(
                         deviceModelTask, deviceCodeTask, androidVersionTask, 
-                        unlockStatusTask, slotSuffixTask, selinuxStatusTask, kernelVersionTask, flashLockedTask, cpuInfoTask
+                        unlockStatusTask, slotSuffixTask, selinuxStatusTask, kernelVersionTask, flashLockedTask, cpuInfoTask,
+                        deviceStateTask, rootPathTask
                     );
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
                     
@@ -7380,6 +7362,8 @@ namespace WpfApp1
                     string kernelVersion = deviceInfoResults[6];
                     string flashLocked = deviceInfoResults[7];
                     string cpuInfo = deviceInfoResults[8];
+                    string deviceState = deviceInfoResults[9];
+                    string rootPath = deviceInfoResults[10];
 
                     string procVersion = await GetCommandOutput(adbPath, $"-s {deviceSerial} shell cat /proc/version");
                     if (!IsDeviceDetectionCycleCurrent(detectionVersion)) return;
@@ -7440,29 +7424,7 @@ namespace WpfApp1
                     System.Diagnostics.Debug.WriteLine($"ro.boot.flash.locked原始值: '{flashLocked}'");
                     System.Diagnostics.Debug.WriteLine($"ro.boot.flash.locked修剪后: '{trimmedFlashLocked}'");
                     
-                    // 优先使用ro.boot.unlocked
-                    if (trimmedUnlockStatus == "1")
-                    {
-                        unlockText = "已解锁";
-                    }
-                    else if (trimmedUnlockStatus == "0")
-                    {
-                        unlockText = "未解锁";
-                    }
-                    // 如果ro.boot.unlocked不可用，使用ro.boot.flash.locked
-                    else if (trimmedFlashLocked == "0")
-                    {
-                        unlockText = "已解锁";
-                    }
-                    else if (trimmedFlashLocked == "1")
-                    {
-                        unlockText = "未解锁";
-                    }
-                    else
-                    {
-                        // 两个属性都不可用
-                        unlockText = "--";
-                    }
+                    unlockText = BootloaderState.Describe(unlockStatus, flashLocked, deviceState, rootPath);
                     
                     string slotText = slotSuffix.Trim() == "_a" ? "A槽位" :
                                      slotSuffix.Trim() == "_b" ? "B槽位" : "--";

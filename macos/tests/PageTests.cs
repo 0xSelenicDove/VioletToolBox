@@ -89,6 +89,8 @@ public class PageTests
               *"getprop ro.product.model"*) echo "Test Phone";;
               *"getprop ro.build.version.release"*) echo 15;;
               *"getprop ro.boot.slot_suffix"*) echo _b;;
+              *"getprop ro.boot.flash.locked"*) echo 1;;
+              *"command -v su"*) echo /product/bin/su;;
               *getenforce*) echo Enforcing;;
               *"uname -r"*) echo 6.1.75-android14;;
             esac
@@ -106,6 +108,7 @@ public class PageTests
             await Settle(1500);
             Save(window, "Connected");
             Assert.Contains("TEST1234", text);
+            Assert.Contains(BootloaderState.UnlockedByRoot, text); // says locked, but has root
         }
         finally
         {
