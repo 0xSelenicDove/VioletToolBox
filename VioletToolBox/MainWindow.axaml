@@ -10899,7 +10899,7 @@
                 </Grid>
               </Border>
               <Button
-                  Content="CMD命令行"
+                  Content="终端"
                   Background="#00FFFFFF"
                   BorderThickness="0"
                   Foreground="#666666"
@@ -10924,7 +10924,7 @@
                 </Button.Theme>
               </Button>
               <Button
-                  Content="设备管理器"
+                  Content="USB设备"
                   Background="#00FFFFFF"
                   BorderThickness="0"
                   Foreground="#666666"

@@ -76,6 +76,43 @@ public class PageTests
         Assert.True(Row(grid, "modemst1").IsEnabled);
     }
 
+    /// <summary>A simulated phone answers adb, and its details must reach the home page.</summary>
+    [AvaloniaFact]
+    public async Task HomePageShowsAConnectedPhone()
+    {
+        string adb = MacTools.Find("adb");
+        string original = File.ReadAllText(adb);
+        File.WriteAllText(adb, """
+            #!/bin/sh
+            case "$*" in
+              devices*) printf 'List of devices attached\nTEST1234\tdevice\n';;
+              *"getprop ro.product.model"*) echo "Test Phone";;
+              *"getprop ro.build.version.release"*) echo 15;;
+              *"getprop ro.boot.slot_suffix"*) echo _b;;
+              *getenforce*) echo Enforcing;;
+              *"uname -r"*) echo 6.1.75-android14;;
+            esac
+            """);
+        try
+        {
+            var window = new MainWindow { Width = 1200, Height = 780 };
+            window.Show();
+            string text = "";
+            for (int i = 0; i < 30 && !text.Contains("TEST1234"); i++)
+            {
+                await Settle(300);
+                text = string.Join('|', window.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text));
+            }
+            await Settle(1500);
+            Save(window, "Connected");
+            Assert.Contains("TEST1234", text);
+        }
+        finally
+        {
+            File.WriteAllText(adb, original);
+        }
+    }
+
     private static DataGridRow Row(DataGrid grid, string partition) => grid.GetVisualDescendants().OfType<DataGridRow>()
         .Single(row => (row.DataContext as PartitionInfo)?.PartitionName == partition);
 

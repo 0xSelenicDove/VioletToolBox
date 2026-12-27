@@ -38,8 +38,8 @@ namespace WpfApp1
                 ["下载专区"] = "Downloads",
                 ["Rom专区"] = "ROMs",
                 ["关于"] = "About",
-                ["CMD命令行"] = "CMD",
-                ["设备管理器"] = "Device Mgr",
+                ["终端"] = "Terminal",
+                ["USB设备"] = "USB Info",
                 ["正在初始化程序环境..."] = "Initializing...",
 
                 // Home and device information
@@ -492,8 +492,8 @@ namespace WpfApp1
                 ["下载专区"] = "ダウンロード",
                 ["Rom专区"] = "ROM センター",
                 ["关于"] = "このアプリについて",
-                ["CMD命令行"] = "CMD",
-                ["设备管理器"] = "デバイスマネージャー",
+                ["终端"] = "ターミナル",
+                ["USB设备"] = "USB情報",
                 ["正在初始化程序环境..."] = "初期化中...",
 
                 // Home and device information
