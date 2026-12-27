@@ -3809,7 +3809,7 @@ namespace WpfApp1
             bool hasLk = false;
             bool hasXbl = false;
 
-            if (OugaPartitionTableDataGrid?.ItemsSource is not
+            if (OugaPartitionTableDataGrid?.SourceItems() is not
                 IEnumerable<PartitionInfo> partitionInfos)
             {
                 return (false, false);

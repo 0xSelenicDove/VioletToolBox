@@ -3873,7 +3873,8 @@ namespace WpfApp1
         // 全选/取消全选包名
         private void SelectAllAppPackagesCheckBox_Checked(object sender, RoutedEventArgs e)
         {
-            foreach (var item in AppPackages)
+            // Only the apps the search shows: ticking hidden ones could uninstall apps the user never saw.
+            foreach (var item in CollectionViewSource.GetDefaultView(AppPackages).OfType<AppPackageItem>().ToList())
             {
                 item.IsSelected = true;
             }
@@ -3952,6 +3953,15 @@ namespace WpfApp1
             catch { }
         }
 
+        private bool ConfirmUninstall(IReadOnlyCollection<string> packages) =>
+            WpfCompat.MessageBox.Show(
+                this,
+                $"将从手机卸载以下 {packages.Count} 个应用，应用数据会一并删除：\n\n{string.Join("\n", packages)}\n\n是否继续？",
+                "确认卸载",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No) == MessageBoxResult.Yes;
+
         // 卸载选中应用按钮点击事件：逐个卸载已勾选包名
         private async void UninstallSelectedAppsButton_Click(object sender, RoutedEventArgs e)
         {
@@ -3965,6 +3975,11 @@ namespace WpfApp1
                 if (selectedPackages.Count == 0)
                 {
                     AddLogMessage("警告", "未选择任何应用，请在列表中勾选需要卸载的包名。");
+                    return;
+                }
+
+                if (!ConfirmUninstall(selectedPackages))
+                {
                     return;
                 }
 
@@ -6303,10 +6318,12 @@ namespace WpfApp1
             {
                 // 弹出ROOT权限提示窗口
                 MessageBoxResult result = WpfCompat.MessageBox.Show(
-                    "此功能需要ROOT权限才能正常工作。\n\n请确保您的设备已获取ROOT权限，并给予Shell ROOT权限\n\n是否继续执行修复操作？",
-                    "ROOT权限提示",
+                    this,
+                    "此操作会删除手机 /data/local/tmp 文件夹中的全部文件，且无法恢复。请先备份其中需要保留的文件。\n\n此功能需要ROOT权限，请确保已给予Shell ROOT权限\n\n是否继续执行修复操作？",
+                    "修复ADB异常",
                     MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning);
+                    MessageBoxImage.Warning,
+                    MessageBoxResult.No);
 
                 if (result != MessageBoxResult.Yes)
                 {
@@ -10893,27 +10910,21 @@ namespace WpfApp1
             return "";
         }
 
+        /// <summary>Ticked rows of the partition table, including any a search currently hides.</summary>
+        private IEnumerable<PartitionInfo> TickedPartitions() =>
+            PartitionTableDataGrid.SourceItems()?.OfType<PartitionInfo>().Where(partition => partition.IsSelected) ?? [];
+
         private async void ReadPartitionButton_Click(object sender, RoutedEventArgs e)
         {
             var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
-            var partitionInfos = dataGrid?.ItemsSource as ObservableCollection<PartitionInfo>;
+            var partitionInfos = dataGrid?.SourceItems() as ObservableCollection<PartitionInfo>;
             CancellationTokenSource? operationCancellation = null;
             
             if (logTextBox != null && dataGrid != null)
             {
                 // 获取选中的分区
-                var selectedPartitions = new List<string>();
-                if (partitionInfos != null)
-                {
-                    foreach (var partition in partitionInfos)
-                    {
-                        if (partition.IsSelected)
-                        {
-                            selectedPartitions.Add(partition.PartitionName);
-                        }
-                    }
-                }
+                List<string> selectedPartitions = TickedPartitions().Select(partition => partition.PartitionName).ToList();
                 
                 if (selectedPartitions.Count == 0)
                 {
@@ -11834,7 +11845,7 @@ namespace WpfApp1
         {
             var logTextBox = this.FindName("FastbootLogTextBox") as WpfCompat.RichTextBox;
             var dataGrid = this.FindName("PartitionTableDataGrid") as DataGrid;
-            var partitionInfos = dataGrid?.ItemsSource as ObservableCollection<PartitionInfo>;
+            var partitionInfos = dataGrid?.SourceItems() as ObservableCollection<PartitionInfo>;
             CancellationTokenSource? operationCancellation = null;
             
             if (logTextBox == null)
