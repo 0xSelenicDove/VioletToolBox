@@ -1,19 +1,34 @@
-**语言 / Languages：** [简体中文](README.md) · [繁體中文](docs/README.zh-TW.md) · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [हिन्दी](docs/README.hi.md) · [Tiếng Việt](docs/README.vi.md) · [한국어](docs/README.ko.md)
-
-# 紫罗兰工具箱（VioletToolBox）
+<div align="center">
 
 <img src="VioletToolBox/logo2.ico" width="112" alt="VioletToolBox Logo">
 
-一款面向 Android 设备开发的多功能搞机工具箱，总功能约110项，是国内目前功能最多的免费搞机工具箱，支持大部分品牌的安卓设备,几乎涵盖了所有常用的ADB和Fastboot功能,搞机刷机学习，这一个工具箱就够了！
+# 紫罗兰工具箱 macOS 版 · VioletToolBox for macOS
 
-[![Release](https://img.shields.io/github/v/tag/Smart-Paocai/VioletToolBox?label=Release&color=7c3aed)](https://github.com/Smart-Paocai/VioletToolBox/releases) [![Telegram](https://img.shields.io/badge/Telegram-%40violettoolbox-26A5E4?logo=telegram&logoColor=white)](https://t.me/violettoolbox) [![Website](https://img.shields.io/badge/Website-violettool.top-7C3AED?logo=googlechrome&logoColor=white)](https://violettool.top/) [![License](https://img.shields.io/github/license/Smart-Paocai/VioletToolBox?label=License)](LICENSE)
+**Android 搞机工具箱的 macOS 社区移植**
+
+[功能](#功能一览) · [安装](#安装) · [与 Windows 版的差异](#与-windows-版的差异) · [构建](#构建) · [Windows 官方版](https://github.com/Smart-Paocai/VioletToolBox)
+
+</div>
+
+> **这是社区移植版，不是官方发行版。** 基于官方 Windows 版 [Smart-Paocai/VioletToolBox](https://github.com/Smart-Paocai/VioletToolBox) 修改，
+> macOS 版的问题请反馈到[本仓库](https://github.com/0xSelenicDove/VioletToolBox/issues)，不要打扰上游。
+
+> **刷机有风险。** 本移植尚未在真机上验证刷写功能，操作前请备份数据。
+
+## 分支
+
+| 分支 | 内容 |
+| --- | --- |
+| `macos-main` | 完整移植，保留 Windows 版的全部页面（C# / Avalonia） |
+| `macos-swift` | 原生 Swift / SwiftUI 版，只包含常用功能 |
+| `upstream` | 上游 `main` 的镜像 |
 
 ## 功能一览
 
 ### 1. 主页与设备连接
 
 - 识别设备状态，提供快捷重启、无线调试与槽位切换。
-- 底部状态栏可快捷打开 CMD 命令行和 Windows 设备管理器。
+- 底部状态栏可快捷打开终端，以及列出 USB 设备的「系统信息」。
 
 ### 2. 投屏
 
@@ -45,6 +60,8 @@
 - **售后包模式**：售后散包刷写，提供 FB 模式、FBD 模式与全自动救砖模式。
 
 ### 6. EDL 刷写
+
+> **macOS 版只能识别 9008 设备，暂不开放读写。** 以下功能请使用 Windows 官方版，原因见[与 Windows 版的差异](#与-windows-版的差异)。
 
 面向高通设备的 9008（EDL）模式，支持 Sahara / Firehose 通信与：
 
@@ -109,35 +126,68 @@
 
 ROM 专区 API 面向开发者开放，请合理使用，勿滥用服务资源。
 
+## 安装
+
+需要搭载 **Apple 芯片**的 Mac 和 **macOS 12 或更新**。目前只在 macOS 27 上启动测试过。
+
+目前没有预编译版本，请按[构建](#构建)一节自行打包。应用没有 Apple 公证，首次打开时需要到「系统设置 → 隐私与安全性」点「仍要打开」。
+
+adb、fastboot、投屏、下载和解压依赖以下工具：
+
+```sh
+brew install android-platform-tools scrcpy aria2 sevenzip
+```
+
+其他文件放到 `~/Library/Application Support/VioletToolBox/`，用到时才需要：
+
+| 文件 | 用途 |
+| --- | --- |
+| `tools/magiskboot` | 脱机修补、制作 GKI 镜像 |
+| `tools/ksud`、`tools/kptools` | KernelSU、APatch 修补 |
+| `tools/lpmake` | 合并 Super |
+| `avbtool/` | AVB 签名密钥，来自 Windows 版发布包 |
+| `OTA_113.apk`、`aapt-arm-pie` | 降级助手、应用名称读取，来自 Windows 版发布包 |
+
+`tools/` 里的程序必须是 macOS 版本，Windows 版的 `.exe` 不能使用。
+
+## 与 Windows 版的差异
+
+- **EDL（9008）只识别、不读写。** macOS 不为 9008 设备提供串口，读写需要另一套 USB 通信方式。它没有经过真机测试，出错可能损坏设备，所以全部拦截。
+- **小米线刷**运行刷机包自带的 `.sh` 脚本；没有 `.sh` 的刷机包无法使用。
+- **安卓通用卡刷转线刷**生成 `flash.sh`，不再是 `flash.bat`。
+- **DNS 修复**改用 macOS 的网络设置，需要管理员密码。
+- **Neko、NDM 下载器**只有 Windows 版，请使用「断点续传」。
+- **USB3.0 补丁**修改的是 Windows 驱动，macOS 不需要。
+- 日志和临时文件保存在 `~/Library/Application Support/VioletToolBox/`。
+
 ## 构建
 
-开发环境：Windows 10/11，.NET 8 SDK 或更高版本。
+需要 .NET 8 SDK：
 
-```powershell
-dotnet restore VioletToolBox/SmartTool.csproj
-dotnet build VioletToolBox/SmartTool.csproj -c Debug
+```sh
+brew install dotnet@8
 ```
 
-发布 x64 桌面版本：
-
-```powershell
-dotnet publish VioletToolBox/SmartTool.csproj -c Release -r win-x64 --self-contained false
+```sh
+macos/build.sh run --project VioletToolBox/SmartTool.csproj
 ```
 
-## 下载与运行
+运行测试（不会连接手机）：
 
-请从 [Releases](../../releases) 下载完整发布包并解压后运行 `VioletToolBox.exe`。不要单独删除发布包内的 DLL、`exe`、`avbtool`、PEM 或其他运行依赖，源码需要将`VioletToolBox-win-x64.zip`依赖文件移动到Release目录才能正常使用.
+```sh
+macos/build.sh test macos/tests
+```
 
-## Star History
+打包为 `dist/arm64/VioletToolBox.app`：
 
-<a href="https://www.star-history.com/?repos=smart-paocai%2Fviolettoolbox&type=timeline&legend=bottom-right">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=smart-paocai/violettoolbox&type=timeline&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=smart-paocai/violettoolbox&type=timeline&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=smart-paocai/violettoolbox&type=timeline&legend=top-left" />
- </picture>
-</a>
+```sh
+macos/package.sh
+```
 
-## 许可证
+界面由 `macos/port/port_xaml.py` 从上游 XAML 转换而来，之后有手工修改。`macos/port/port_all.sh` 会重新生成并覆盖这些修改，同步上游时请先对比差异。
+
+## 致谢与许可证
+
+感谢 [Smart-Paocai](https://github.com/Smart-Paocai) 开发紫罗兰工具箱。第三方代码的来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 本项目采用 GNU General Public License v3.0（GPL-3.0）或更高版本授权，详见 [LICENSE](LICENSE)。

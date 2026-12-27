@@ -16,6 +16,13 @@ namespace WpfApp1
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             "Library", "Application Support", "VioletToolBox")).FullName;
 
+        /// <summary>A support file: the user's copy in <see cref="Data"/> if there is one, else the one shipped with the app.</summary>
+        public static string SupportFile(string name)
+        {
+            string own = Path.Combine(Data, name);
+            return File.Exists(own) ? own : Path.Combine(Resources, name);
+        }
+
         /// <summary>The volume a file is or will be stored on, including external disks.</summary>
         public static DriveInfo DriveFor(string path)
         {

@@ -710,7 +710,7 @@ rwIDAQAB
 
             if (installApkBeforeQuery || !assistantIsInstalled)
             {
-                string apk = apkPath ?? Path.Combine(AppPaths.Resources, "OTA_113.apk");
+                string apk = apkPath ?? AppPaths.SupportFile("OTA_113.apk");
                 if (File.Exists(apk))
                 {
                     Print(installApkBeforeQuery

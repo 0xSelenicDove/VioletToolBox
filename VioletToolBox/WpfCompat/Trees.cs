@@ -38,7 +38,10 @@ public static class LocalValues
 /// <summary>Small timer-driven animation for the few places that animated a value from code.</summary>
 public sealed class Tween
 {
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+    private static readonly TimeSpan SmoothInterval = TimeSpan.FromMilliseconds(16);
+    /// <summary>Endless effects run slower so an idle window stays light on the CPU.</summary>
+    private static readonly TimeSpan IdleInterval = TimeSpan.FromMilliseconds(100);
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
     private EventHandler? _tick;
 
     public void Stop()
@@ -68,6 +71,7 @@ public sealed class Tween
         };
         _timer.Tick += _tick;
         apply(from);
+        _timer.Interval = repeat ? IdleInterval : SmoothInterval;
         _timer.Start();
     }
 }

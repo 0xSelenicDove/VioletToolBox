@@ -3162,7 +3162,7 @@ namespace WpfApp1
             if (string.IsNullOrWhiteSpace(avbRoot))
             {
                 AppendAutorootLog("未找到AVB私钥目录", "red");
-                WpfCompat.MessageBox.Show("未找到AVB私钥目录，请确认程序目录或项目根目录存在 avbtool\\tools\\pem。", "AVB签名", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfCompat.MessageBox.Show("未找到AVB私钥目录，请将 Windows 版发布包中的 avbtool 文件夹放到：\n" + AppPaths.Data, "AVB签名", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
@@ -3767,7 +3767,7 @@ namespace WpfApp1
                     // 可能的本地 aapt-arm-pie 路径
                     var possibleAaptPaths = new List<string>
                     {
-                        Path.Combine(AppPaths.Resources, "aapt-arm-pie"),
+                        AppPaths.SupportFile("aapt-arm-pie"),
                         Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? "", "aapt-arm-pie"),
                         Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "SmartTool", "aapt-arm-pie")),
                         Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "aapt-arm-pie")),
@@ -4240,7 +4240,7 @@ namespace WpfApp1
                     AppendAppManagementLog("正在解析冻结应用信息…");
                     var possibleAaptPaths = new List<string>
                     {
-                        Path.Combine(AppPaths.Resources, "aapt-arm-pie"),
+                        AppPaths.SupportFile("aapt-arm-pie"),
                         Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? "", "aapt-arm-pie"),
                         Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "SmartTool", "aapt-arm-pie")),
                         Path.GetFullPath(Path.Combine(AppPaths.Resources, "..", "aapt-arm-pie")),
@@ -5495,7 +5495,7 @@ namespace WpfApp1
 
         private Avalonia.Controls.Button CreateScrcpyControlBarButton(string text, string iconFileName, Func<Task> onClick)
         {
-            string iconPath = IOPath.Combine(AppPaths.Resources, "images", iconFileName);
+            string iconPath = "avares://VioletToolBox/images/" + iconFileName;
             var contentPanel = new StackPanel
             {
                 Orientation = WpfOrientation.Horizontal,
@@ -5503,7 +5503,7 @@ namespace WpfApp1
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
 
-            if (IOFile.Exists(iconPath))
+            
             {
                 contentPanel.Children.Add(new SvgViewbox
                 {

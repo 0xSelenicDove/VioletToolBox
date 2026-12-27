@@ -7224,11 +7224,8 @@ namespace WpfApp1
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
-            string folderIconPath = IOPath.Combine(
-                AppPaths.Resources,
-                "images",
-                "文件夹.svg");
-            if (IOFile.Exists(folderIconPath))
+            string folderIconPath = "avares://VioletToolBox/images/文件夹.svg";
+            
             {
                 selectFirmwareFileButtonContent.Children.Add(new SvgViewbox
                 {

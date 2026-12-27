@@ -594,7 +594,7 @@ namespace WpfApp1
                 PushOnlyFile = txtPushFile?.Text.Trim() ?? "",
                 ApkPath = installSelectedAssistantApk
                     ? selectedAssistantApk
-                    : IOPath.Combine(AppPaths.Resources, "OTA_113.apk"),
+                    : AppPaths.SupportFile("OTA_113.apk"),
                 InstallApkBeforeQuery = installSelectedAssistantApk
             };
             
