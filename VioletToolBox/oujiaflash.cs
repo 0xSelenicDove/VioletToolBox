@@ -1354,7 +1354,7 @@ namespace WpfApp1
 
         public string FlashProgressText => $"{FlashProgressPercentage:F1}%";
 
-        private const double FlashCircleCircumference = 471.239;
+        private const double FlashCircleCircumference = Math.PI * (150 - 12); // through the middle of the line
         public double FlashStrokeThickness => 12;
         private double FlashCircumferenceUnits => FlashCircleCircumference / FlashStrokeThickness;
 

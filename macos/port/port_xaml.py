@@ -433,8 +433,13 @@ class Converter:
             out.attrs.pop("HorizontalContentAlignment", None)
         if any("SystemColors." in v for v in node.attrs.values()):
             return None
+        if tag == "Ellipse":
+            out.attrs.pop("Stretch", None)  # Avalonia would stretch the outline and let its stroke overflow
         if tag.endswith(("Transform", "Brush", "GradientStop")):
             out.attrs.pop(NAME, None)  # transforms are not nameable in Avalonia
+            # Avalonia already turns shapes about their middle, which is where every CenterX/CenterY upstream points.
+            out.attrs.pop("CenterX", None)
+            out.attrs.pop("CenterY", None)
         for k in node.kids:
             if k.tag == f"{node.tag}.Style" or k.tag == "FrameworkElement.Style":
                 style = next((s for s in k.kids if s.tag == "Style"), None)

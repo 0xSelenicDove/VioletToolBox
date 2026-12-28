@@ -1,12 +1,16 @@
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using WpfApp1;
 using WpfCompat;
 using Xunit;
+using Path = System.IO.Path;
 
 namespace VioletToolBox.Tests;
 
@@ -74,6 +78,45 @@ public class PageTests
         protect.IsChecked = false;
         await Settle(100);
         Assert.True(Row(grid, "modemst1").IsEnabled);
+    }
+
+    /// <summary>A progress ring starts at the top, so it is rotated; it must turn in place, on top of its track.</summary>
+    [AvaloniaFact]
+    public async Task ProgressRingsStayOnTheirTracks()
+    {
+        var window = new MainWindow { Width = 1200, Height = 780 };
+        window.Show();
+        var rings = new HashSet<Ellipse>();
+        foreach (string page in new[] { "HomeButton", "OugaFlashButton" })
+        {
+            Open(window, page);
+            Assert.IsType<Grid>(window.FindName("OugaFlashOverlay")).IsVisible = true; // normally shown only while flashing
+            await Settle(400);
+            rings.UnionWith(window.GetVisualDescendants().OfType<Ellipse>()
+                .Where(ring => ring.StrokeDashArray != null && ring.RenderTransform is RotateTransform && ring.Bounds.Width > 0));
+        }
+
+        Assert.Equal(3, rings.Count);
+        foreach (Ellipse ring in rings)
+        {
+            Point centre = ring.TranslatePoint(ring.Bounds.WithX(0).WithY(0).Center, ring.GetVisualParent()!)!.Value;
+            Assert.Equal(ring.Bounds.Center.X, centre.X, 1);
+            Assert.Equal(ring.Bounds.Center.Y, centre.Y, 1);
+
+            // The line must fit inside the ring's box, and one dash plus one gap must go round exactly once.
+            Rect circle = ring.RenderedGeometry!.Bounds;
+            Assert.Equal(ring.Bounds.Width, circle.Width + ring.StrokeThickness, 1);
+            Assert.All(ring.StrokeDashArray!, length => Assert.True(length >= 0));
+            Assert.Equal(Math.PI * circle.Width, ring.StrokeDashArray!.Sum() * ring.StrokeThickness, 0);
+        }
+    }
+
+    [Theory, InlineData(0), InlineData(43.9), InlineData(100)]
+    public void UsageRingsFillInProportion(double percent)
+    {
+        var usage = new StorageViewModel { StorageUsage = percent, MemoryUsage = percent };
+        foreach (var dashes in new[] { usage.StorageDashArray, usage.MemoryDashArray })
+            Assert.Equal(percent / 100, dashes[0] / dashes.Sum(), 6);
     }
 
     /// <summary>A simulated phone answers adb, and its details must reach the home page.</summary>
