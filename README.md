@@ -35,7 +35,11 @@
 
 ## 安装
 
-需要搭载 **Apple 芯片**的 Mac 和 **macOS 14 或更新**。目前只在 macOS 27 上测试过，也没有预编译版本，请先[构建](#构建)。
+需要搭载 **Apple 芯片**的 Mac 和 **macOS 14 或更新**。目前只在 macOS 27 上测试过。
+
+从 [Releases](https://github.com/0xSelenicDove/VioletToolBox/releases/tag/v3.7.0-swift.1) 下载 DMG，把 VioletToolBox 拖到「应用程序」；也可以自行[构建](#构建)。应用没有 Apple 公证，首次打开时需要到「系统设置 → 隐私与安全性」点「仍要打开」。
+
+完整移植版的应用文件名相同，两个版本都要保留时，请先给其中一个改名。
 
 应用依赖以下工具，「依赖工具」页面会显示哪些还没有安装：
 
