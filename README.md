@@ -128,7 +128,7 @@ ROM 专区 API 面向开发者开放，请合理使用，勿滥用服务资源�
 
 ## 安装
 
-需要搭载 **Apple 芯片**的 Mac 和 **macOS 12 或更新**。目前只在 macOS 27 上启动测试过。
+需要搭载 **Apple 芯片**的 Mac 和 **macOS 14 或更新**。目前只在 macOS 27 上启动测试过。
 
 目前没有预编译版本，请按[构建](#构建)一节自行打包。应用没有 Apple 公证，首次打开时需要到「系统设置 → 隐私与安全性」点「仍要打开」。
 
@@ -162,10 +162,10 @@ brew install android-platform-tools scrcpy aria2 sevenzip
 
 ## 构建
 
-需要 .NET 8 SDK：
+需要 .NET 11 SDK：
 
 ```sh
-brew install dotnet@8
+brew install dotnet@11
 ```
 
 ```sh
