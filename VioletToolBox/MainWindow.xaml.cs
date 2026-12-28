@@ -10939,6 +10939,14 @@ namespace WpfApp1
                     foreach (var partitionName in selectedPartitions)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        string? spaceProblem = await PartitionSpaceProblemAsync(
+                            $"/dev/block/by-name/{partitionName}", saveDirectory, cancellationToken);
+                        if (spaceProblem != null)
+                        {
+                            LogToFastboot($"{partitionName}：{spaceProblem}", "Red");
+                            continue;
+                        }
+
                         LogFastbootReadBegin(partitionName);
                         string remoteFilePath = $"/sdcard/Download/{partitionName}.img";
                         try
@@ -11035,7 +11043,14 @@ namespace WpfApp1
                         {
                             MacShell.OpenFolder(saveDirectory);
                         }
-                        LogToFastboot("回读完成，已打开保存目录", "Green");
+                        if (successfullyReadImages.Count == selectedPartitions.Count)
+                        {
+                            LogToFastboot("回读完成，已打开保存目录", "Green");
+                        }
+                        else
+                        {
+                            LogToFastboot($"回读结束，成功 {successfullyReadImages.Count}/{selectedPartitions.Count} 个分区，请检查日志", "Red");
+                        }
                     }
                     catch
                     {
@@ -11905,6 +11920,15 @@ namespace WpfApp1
             foreach (string partition in partitionsToBackup)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                string partitionPath = $"/dev/block/bootdevice/by-name/{partition}";
+                string? spaceProblem = await PartitionSpaceProblemAsync(partitionPath, backupDir, cancellationToken);
+                if (spaceProblem != null)
+                {
+                    LogToFastboot($"{partition}：{spaceProblem}", "Red");
+                    allSucceeded = false;
+                    continue;
+                }
+
                 // 如果是super分区，提醒用户该分区文件较大
                 if (partition.ToLower() == "super")
                 {
@@ -11915,7 +11939,6 @@ namespace WpfApp1
 
                 string devicePath = $"/sdcard/Download/{partition}.img";
                 string localPath = System.IO.Path.Combine(backupDir, $"{partition}{outputExtension}");
-                string partitionPath = $"/dev/block/bootdevice/by-name/{partition}";
 
                 // 使用dd命令读取分区
                 string ddCommand = $"shell su -c \"dd if={partitionPath} of={devicePath} bs=4096\"";
@@ -14321,6 +14344,15 @@ public partial class MainWindow : WpfWindow
             }
 
             return null;
+        }
+
+        /// <summary>Why a partition can't be copied safely, or null when it fits on the phone and the Mac.</summary>
+        private async Task<string?> PartitionSpaceProblemAsync(string partitionPath, string saveDirectory, CancellationToken cancellationToken)
+        {
+            string answer = await ExecuteAdbCommandWithOutput(PartitionSpace.Query(partitionPath), cancellationToken);
+            return PartitionSpace.Parse(answer) is var (partitionBytes, phoneFreeBytes)
+                ? PartitionSpace.Problem(partitionBytes, phoneFreeBytes, AppPaths.DriveFor(saveDirectory).AvailableFreeSpace)
+                : PartitionSpace.UnknownNotice;
         }
 
         private async Task<long> ResolvePartitionTransferSizeAsync(string remotePath, string? partitionSizeText)
