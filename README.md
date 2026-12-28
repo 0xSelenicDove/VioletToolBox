@@ -130,7 +130,7 @@ ROM 专区 API 面向开发者开放，请合理使用，勿滥用服务资源�
 
 需要搭载 **Apple 芯片**的 Mac 和 **macOS 12 或更新**。目前只在 macOS 27 上启动测试过。
 
-目前没有预编译版本，请按[构建](#构建)一节自行打包。应用没有 Apple 公证，首次打开时需要到「系统设置 → 隐私与安全性」点「仍要打开」。
+从 [Releases](https://github.com/0xSelenicDove/VioletToolBox/releases/latest) 下载 DMG，把 VioletToolBox 拖到「应用程序」；也可以按[构建](#构建)一节自行打包。应用没有 Apple 公证，首次打开时需要到「系统设置 → 隐私与安全性」点「仍要打开」。
 
 adb、fastboot、投屏、下载和解压依赖以下工具：
 
