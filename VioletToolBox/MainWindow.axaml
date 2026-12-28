@@ -8754,7 +8754,7 @@
                             <TextBlock Text="C#" Theme="{StaticResource AboutTagTextStyle}" />
                           </Border>
                           <Border Theme="{StaticResource AboutTagBorderStyle}">
-                            <TextBlock Text=".NET 8" Theme="{StaticResource AboutTagTextStyle}" />
+                            <TextBlock Text=".NET 11" Theme="{StaticResource AboutTagTextStyle}" />
                           </Border>
                           <Border Theme="{StaticResource AboutTagBorderStyle}">
                             <TextBlock Text="WPF" Theme="{StaticResource AboutTagTextStyle}" />
