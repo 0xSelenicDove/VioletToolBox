@@ -304,6 +304,7 @@ namespace WpfApp1
         {
             return new WpfTextBox
             {
+                Text = "",
                 Height = 34,
                 Padding = new Thickness(9, 5, 9, 5),
                 FontSize = 13,

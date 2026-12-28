@@ -429,6 +429,8 @@ class Converter:
         if tag == "c:RichTextBox":
             out.attrs.pop("TextChanged", None)  # every handler was empty
             out.attrs.pop("CaretBrush", None)
+        if tag == "TextBox":
+            out.attrs.setdefault("Text", "")  # null by default in Avalonia; the code expects WPF's empty string
         if tag == "ListBox":
             out.attrs.pop("HorizontalContentAlignment", None)
         if any("SystemColors." in v for v in node.attrs.values()):
@@ -513,8 +515,23 @@ class Converter:
                 if m and self.keyed_classes.get(m.group(1)):
                     warn(f"{attr} {m.group(1)} needs row classes: {self.keyed_classes[m.group(1)]}")
 
+    def tick_columns(self, node):
+        """Avalonia's own tick box column needs a second click, and can leave its boxes greyed out."""
+        for kid in node.kids:
+            self.tick_columns(kid)
+        if node.tag.startswith("DataGridCheckBoxColumn."):
+            node.tag = node.tag.replace("CheckBox", "Template")
+        if node.tag == "DataGridCheckBoxColumn":
+            node.tag = "DataGridTemplateColumn"
+            path = re.search(r"Binding (\w+)", node.attrs.pop("Binding"))[1]
+            box = Node("CheckBox", {"IsChecked": "{Binding %s, Mode=TwoWay}" % path, "Width": "16", "Height": "16",
+                                    "Padding": "0", "HorizontalAlignment": "Center", "VerticalAlignment": "Center",
+                                    "Focusable": "False"})
+            node.kids.insert(0, Node("DataGridTemplateColumn.CellTemplate", {}, [Node("DataTemplate", {}, [box])]))
+
     def run(self):
         out = self.element(self.root)
+        self.tick_columns(out)
         self.apply_keyed_classes(out)
         return out
 

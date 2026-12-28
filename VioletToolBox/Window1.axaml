@@ -155,7 +155,7 @@
             VerticalAlignment="Top"
             FontSize="16"
             Text="WiFi IPV4地址：" />
-        <TextBox
+        <TextBox Text=""
             x:Name="IpTextBox"
             HorizontalAlignment="Left"
             Margin="187,106,0,0"

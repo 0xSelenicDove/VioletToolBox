@@ -1602,7 +1602,7 @@ namespace WpfApp1
 
         private void EdlFactoryResetButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             RunEdlResetAction(async () =>
@@ -1629,7 +1629,7 @@ namespace WpfApp1
 
         private void EdlWriteGptButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             string[]? chosenFiles;
@@ -1702,7 +1702,7 @@ namespace WpfApp1
 
         private void EdlBackupGptButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             using var dlg = new WpfCompat.FolderBrowserDialog
@@ -1758,7 +1758,7 @@ namespace WpfApp1
 
         private void EdlBackupModemFingerprintButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             using var dlg = new WpfCompat.FolderBrowserDialog
@@ -1812,7 +1812,7 @@ namespace WpfApp1
 
         private void EdlForceOemButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             string loaderPath = EdlLoaderTextBox?.Text ?? "";
@@ -1858,7 +1858,7 @@ namespace WpfApp1
 
         private void EdlSlotManagementButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             ShowEdlSlotManagementDialog();
@@ -1866,7 +1866,7 @@ namespace WpfApp1
 
         private void EdlReadVersionInfoButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             string loaderPath = EdlLoaderTextBox?.Text ?? "";
@@ -2172,7 +2172,7 @@ namespace WpfApp1
 
         private void EdlFormatLunButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
             if (_edlPartitions.Count == 0)
             {
@@ -3837,8 +3837,20 @@ namespace WpfApp1
             return null;
         }
 
+        /// <summary>Says why nothing happens, before any file or loader is asked for.</summary>
+        private bool RefuseEdlOperation()
+        {
+            if (EdlUsb.IsSupported)
+                return false;
+            LogEdlMessage(EdlUsb.UnsupportedNotice, "error");
+            return true;
+        }
+
         private async void RunEdlAction(Func<Task> action)
         {
+            if (RefuseEdlOperation())
+                return;
+
             if (!await _edlOperationLock.WaitAsync(0).ConfigureAwait(true))
             {
                 LogEdlMessage("已有 EDL 操作正在执行，请等待当前任务结束。", "warn");
@@ -4453,7 +4465,7 @@ namespace WpfApp1
 
         private void EdlReadGptButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
 
             int[] rawProgramLuns = GetEdlRawProgramPhysicalLuns(_edlFlashPackProgramFiles);
@@ -4513,7 +4525,7 @@ namespace WpfApp1
 
         private void EdlReadPartButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
             if (_edlPartitions.Count == 0)
             {
@@ -4573,7 +4585,7 @@ namespace WpfApp1
 
         private void EdlWritePartButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
             if (_edlPartitions.Count == 0)
             {
@@ -4739,7 +4751,7 @@ namespace WpfApp1
 
         private void EdlErasePartButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_edlEngine == null)
+            if (_edlEngine == null || RefuseEdlOperation())
                 return;
             if (_edlPartitions.Count == 0)
             {

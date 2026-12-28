@@ -22,7 +22,10 @@ namespace WpfApp1
         /// <summary>Every EDL read, write and erase stops here. Sending data over an untested USB
         /// connection could leave a phone unable to start.</summary>
         public const string UnsupportedNotice =
-            "已识别到 9008 设备，但 macOS 版的 EDL 读写尚未在真机上验证，为避免损坏设备，暂不开放";
+            "macOS 版的 EDL 读写尚未在真机上验证，为避免损坏设备，暂不开放";
+
+        /// <summary>Turn on only after EDL has been tested on macOS with a real phone.</summary>
+        public static bool IsSupported => false;
 
         /// <summary>Stands in for opening the device's serial port, which macOS does not provide.</summary>
         internal static System.IO.Ports.SerialPort OpenPort(string? portName) =>

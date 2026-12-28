@@ -1640,7 +1640,7 @@
                               <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Theme="{StaticResource AutorootFieldLabelStyle}" Text="管理器安装包" />
-                            <TextBox
+                            <TextBox Text=""
                                 x:Name="txtMagiskPath"
                                 Grid.Column="2"
                                 TextWrapping="NoWrap"
@@ -1674,7 +1674,7 @@
                               <Run Text="修补" />
                               <Run Text="文件" />
                             </TextBlock>
-                            <TextBox
+                            <TextBox Text=""
                                 x:Name="txtBootPath"
                                 Grid.Column="2"
                                 TextWrapping="NoWrap"
@@ -1855,7 +1855,7 @@
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
                           <TextBlock Grid.Column="0" Theme="{StaticResource AutorootFieldLabelStyle}" Text="boot 路径" />
-                          <TextBox
+                          <TextBox Text=""
                               x:Name="GkiBootPathTextBox"
                               Grid.Column="2"
                               TextWrapping="NoWrap"
@@ -1879,7 +1879,7 @@
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
                           <TextBlock Grid.Column="0" Theme="{StaticResource AutorootFieldLabelStyle}" Text="ak3 路径" />
-                          <TextBox
+                          <TextBox Text=""
                               x:Name="GkiAk3PathTextBox"
                               Grid.Column="2"
                               TextWrapping="NoWrap"
@@ -4028,7 +4028,7 @@
                             FontSize="13"
                             Foreground="#FF94A3B8"
                             VerticalAlignment="Center" />
-                        <TextBox
+                        <TextBox Text=""
                             x:Name="PartitionSearchTextBox"
                             Grid.Column="1"
                             Padding="2,0,0,0"
@@ -5256,7 +5256,7 @@
                           <Run Text="下载前请确保保存目录有足够的磁盘空间。若空间不足导致下载错误，请清理磁盘后继续下载。" />
                         </TextBlock>
                         <TextBlock Grid.Row="2" Theme="{StaticResource VioletLabelStyle}" Margin="0,0,0,12" Text="初始下载链接" />
-                        <TextBox
+                        <TextBox Text=""
                             x:Name="VioletDownloadUrlTextBox"
                             Grid.Row="3"
                             Theme="{StaticResource VioletTextBoxStyle}"
@@ -5277,7 +5277,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
-                          <TextBox x:Name="VioletDownloadOutputPathTextBox" Grid.Column="0" Theme="{StaticResource VioletTextBoxStyle}" Height="36" />
+                          <TextBox Text="" x:Name="VioletDownloadOutputPathTextBox" Grid.Column="0" Theme="{StaticResource VioletTextBoxStyle}" Height="36" />
                           <Button
                               x:Name="VioletDownloadBrowseOutputButton"
                               Grid.Column="2"
@@ -5442,7 +5442,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="190" />
                           </Grid.ColumnDefinitions>
-                          <TextBox
+                          <TextBox Text=""
                               x:Name="VioletDownloadReplacementUrlTextBox"
                               Grid.Column="0"
                               Theme="{StaticResource VioletTextBoxStyle}"
@@ -5466,7 +5466,7 @@
                           </Button>
                         </Grid>
                         <TextBlock Grid.Row="5" Theme="{StaticResource VioletLabelStyle}" Margin="0,8,0,4" Text="自定义请求头（可选）" />
-                        <TextBox
+                        <TextBox Text=""
                             x:Name="VioletDownloadHeadersTextBox"
                             Grid.Row="6"
                             Theme="{StaticResource VioletTextBoxStyle}"
@@ -5546,7 +5546,7 @@
                           FontSize="12"
                           Text="等待开始下载..."
                           IsVisible="False" />
-                      <TextBox x:Name="VioletDownloadLogTextBox" IsVisible="False" IsReadOnly="True" />
+                      <TextBox Text="" x:Name="VioletDownloadLogTextBox" IsVisible="False" IsReadOnly="True" />
                     </Grid>
                   </Border>
                 </StackPanel>
@@ -6348,7 +6348,7 @@
                       <RowDefinition Height="Auto" />
                       <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <TextBox
+                    <TextBox Text=""
                         Grid.Row="0"
                         Height="30"
                         VerticalContentAlignment="Center"
@@ -6368,15 +6368,27 @@
                         RowHeight="26"
                         x:Name="PartitionsDataGrid">
                       <DataGrid.Columns>
-                        <DataGridCheckBoxColumn Width="35" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                          <DataGridCheckBoxColumn.CellTheme>
+                        <DataGridTemplateColumn Width="35">
+                          <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                              <CheckBox
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  Width="16"
+                                  Height="16"
+                                  Padding="0"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Focusable="False" />
+                            </DataTemplate>
+                          </DataGridTemplateColumn.CellTemplate>
+                          <DataGridTemplateColumn.CellTheme>
                             <ControlTheme TargetType="DataGridCell" BasedOn="{StaticResource BaseDataGridCell}">
                               <Setter Property="Padding" Value="0" />
                               <Setter Property="HorizontalContentAlignment" Value="Center" />
                               <Setter Property="VerticalContentAlignment" Value="Center" />
                             </ControlTheme>
-                          </DataGridCheckBoxColumn.CellTheme>
-                          <DataGridCheckBoxColumn.Header>
+                          </DataGridTemplateColumn.CellTheme>
+                          <DataGridTemplateColumn.Header>
                             <CheckBox
                                 IsThreeState="True"
                                 Width="16"
@@ -6387,8 +6399,8 @@
                                 VerticalAlignment="Center"
                                 Click="PayloadSelectAllCheckBox_Click"
                                 IsChecked="{Binding SelectAllState, RelativeSource={RelativeSource FindAncestor, AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                          </DataGridCheckBoxColumn.Header>
-                        </DataGridCheckBoxColumn>
+                          </DataGridTemplateColumn.Header>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="分区名称" Width="*" Binding="{Binding Name}" IsReadOnly="True" />
                         <DataGridTextColumn Header="分区大小" Width="120" Binding="{Binding SizeReadable}" IsReadOnly="True" />
                       </DataGrid.Columns>
@@ -7266,7 +7278,7 @@
                         <ColumnDefinition Width="84" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Grid.Row="0" Text="引导文件" Theme="{StaticResource EdlFieldLabelStyle}" />
-                      <TextBox
+                      <TextBox Text=""
                           x:Name="EdlLoaderTextBox"
                           Grid.Row="0"
                           IsReadOnly="True"
@@ -7288,7 +7300,7 @@
                         </StackPanel>
                       </Button>
                       <TextBlock Grid.Row="2" Text="刷写文件" Theme="{StaticResource EdlFieldLabelStyle}" />
-                      <TextBox
+                      <TextBox Text=""
                           x:Name="EdlFlashPackTextBox"
                           Grid.Row="2"
                           IsReadOnly="True"
@@ -8017,7 +8029,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtDownloadDir" Grid.Column="0" Theme="{StaticResource ColorOSPathTextBoxStyle}" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                          <TextBox Text="" x:Name="TxtDownloadDir" Grid.Column="0" Theme="{StaticResource ColorOSPathTextBoxStyle}" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                           <Button
                               x:Name="BtnBrowseDir"
                               Grid.Column="2"
@@ -8045,7 +8057,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtPushFile" Grid.Column="0" Theme="{StaticResource ColorOSPathTextBoxStyle}" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                          <TextBox Text="" x:Name="TxtPushFile" Grid.Column="0" Theme="{StaticResource ColorOSPathTextBoxStyle}" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                           <Button
                               x:Name="BtnBrowseFile"
                               Grid.Column="2"
@@ -8073,7 +8085,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtAssistantApk" Grid.Column="0" Theme="{StaticResource ColorOSPathTextBoxStyle}" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                          <TextBox Text="" x:Name="TxtAssistantApk" Grid.Column="0" Theme="{StaticResource ColorOSPathTextBoxStyle}" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                           <Button
                               x:Name="BtnBrowseAssistantApk"
                               Grid.Column="2"
@@ -8947,7 +8959,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="包名搜索" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="#FF444444" />
-                        <TextBox x:Name="AppPackageSearchComboBox" Grid.Column="1" Theme="{StaticResource AppFilterTextBoxStyle}" KeyUp="AppPackageSearchComboBox_KeyUp" />
+                        <TextBox Text="" x:Name="AppPackageSearchComboBox" Grid.Column="1" Theme="{StaticResource AppFilterTextBoxStyle}" KeyUp="AppPackageSearchComboBox_KeyUp" />
                         <Button
                             x:Name="CopySelectedPackagesButton"
                             Grid.Column="2"
@@ -8992,16 +9004,28 @@
                       </ControlTheme>
                     </DataGrid.Resources>
                     <DataGrid.Columns>
-                      <DataGridCheckBoxColumn Width="42" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                        <DataGridCheckBoxColumn.CellTheme>
+                      <DataGridTemplateColumn Width="42">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <CheckBox
+                                IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                Width="16"
+                                Height="16"
+                                Padding="0"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Focusable="False" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellTheme>
                           <ControlTheme TargetType="DataGridCell" BasedOn="{StaticResource BaseDataGridCell}">
                             <Setter Property="Padding" Value="0" />
                             <Setter Property="HorizontalContentAlignment" Value="Center" />
                             <Setter Property="VerticalContentAlignment" Value="Center" />
                             <Setter Property="BorderThickness" Value="0" />
                           </ControlTheme>
-                        </DataGridCheckBoxColumn.CellTheme>
-                        <DataGridCheckBoxColumn.Header>
+                        </DataGridTemplateColumn.CellTheme>
+                        <DataGridTemplateColumn.Header>
                           <CheckBox
                               x:Name="SelectAllAppPackagesCheckBox"
                               IsThreeState="True"
@@ -9013,8 +9037,8 @@
                               VerticalAlignment="Center"
                               Checked="SelectAllAppPackagesCheckBox_Checked"
                               Unchecked="SelectAllAppPackagesCheckBox_Unchecked" />
-                        </DataGridCheckBoxColumn.Header>
-                      </DataGridCheckBoxColumn>
+                        </DataGridTemplateColumn.Header>
+                      </DataGridTemplateColumn>
                       <DataGridTextColumn Header="软件名称" Binding="{Binding AppName}" IsReadOnly="True" Width="2.1*" />
                       <DataGridTextColumn Header="版本" Binding="{Binding Version}" IsReadOnly="True" Width="1.1*" />
                       <DataGridTextColumn Header="包名" Binding="{Binding PackageName}" IsReadOnly="True" Width="2*" />
@@ -9112,7 +9136,7 @@
                         BorderBrush="#FFE8D8F2"
                         BorderThickness="1"
                         CornerRadius="6">
-                      <TextBox
+                      <TextBox Text=""
                           x:Name="AppManagementLogTextBox"
                           IsReadOnly="True"
                           AcceptsReturn="True"
@@ -9167,7 +9191,7 @@
                 </c:GroupBox.Theme>
                 <Grid>
                   <TextBlock Text="散包路径：" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-8,0,0,0" />
-                  <TextBox
+                  <TextBox Text=""
                       x:Name="SuperScatterPathTextBox"
                       HorizontalAlignment="Left"
                       Margin="51,-4,0,0"
@@ -9256,7 +9280,7 @@
                 </c:GroupBox.Theme>
                 <Grid>
                   <TextBlock Text="OFP文件：" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-8,0,0,0" />
-                  <TextBox
+                  <TextBox Text=""
                       x:Name="OfpFilePathTextBox"
                       HorizontalAlignment="Left"
                       VerticalAlignment="Top"
@@ -9344,7 +9368,7 @@
                       RenderTransformOrigin="47.7%,59.6%">
                     <Run Text="镜像目录：" />
                   </TextBlock>
-                  <TextBox
+                  <TextBox Text=""
                       x:Name="ImageDirTextBox"
                       HorizontalAlignment="Left"
                       Margin="51,-4,0,0"
@@ -9428,7 +9452,7 @@
                 </c:GroupBox.Theme>
                 <Grid>
                   <TextBlock Text="OPS文件：" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-8,0,0,0" />
-                  <TextBox
+                  <TextBox Text=""
                       x:Name="OpsFilePathTextBox"
                       HorizontalAlignment="Left"
                       VerticalAlignment="Top"
@@ -9512,7 +9536,7 @@
                     <Run Text="解包后的文件夹" />
                     <Run Text="：" />
                   </TextBlock>
-                  <TextBox
+                  <TextBox Text=""
                       x:Name="UnpackedFolderTextBox"
                       HorizontalAlignment="Left"
                       Margin="90,-4,0,0"
@@ -9619,7 +9643,7 @@
                     <ColumnDefinition Width="85" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="0" Text="分段文件：" VerticalAlignment="Center" />
-                  <TextBox
+                  <TextBox Text=""
                       x:Name="OfpSuperSegmentsTextBox"
                       Height="28"
                       IsReadOnly="True"
@@ -9786,7 +9810,7 @@
                     <Run Text="项目号" />
                     <Run Text=":" />
                   </TextBlock>
-                  <TextBox
+                  <TextBox Text=""
                       x:Name="OcdtProjIdTextBox"
                       HorizontalAlignment="Left"
                       Margin="48,0,0,0"
@@ -10019,7 +10043,7 @@
                             FontSize="13"
                             Foreground="#FF94A3B8"
                             VerticalAlignment="Center" />
-                        <TextBox
+                        <TextBox Text=""
                             x:Name="OugaPartitionSearchTextBox"
                             Grid.Column="1"
                             Padding="2,0,0,0"
@@ -10089,15 +10113,27 @@
                         RowHeight="29"
                         Margin="0">
                       <DataGrid.Columns>
-                        <DataGridCheckBoxColumn Width="35" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                          <DataGridCheckBoxColumn.CellTheme>
+                        <DataGridTemplateColumn Width="35">
+                          <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                              <CheckBox
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  Width="16"
+                                  Height="16"
+                                  Padding="0"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Focusable="False" />
+                            </DataTemplate>
+                          </DataGridTemplateColumn.CellTemplate>
+                          <DataGridTemplateColumn.CellTheme>
                             <ControlTheme TargetType="DataGridCell" BasedOn="{StaticResource OugaFlashDataGridCellStyle}">
                               <Setter Property="Padding" Value="0" />
                               <Setter Property="HorizontalContentAlignment" Value="Center" />
                               <Setter Property="VerticalContentAlignment" Value="Center" />
                             </ControlTheme>
-                          </DataGridCheckBoxColumn.CellTheme>
-                          <DataGridCheckBoxColumn.Header>
+                          </DataGridTemplateColumn.CellTheme>
+                          <DataGridTemplateColumn.Header>
                             <CheckBox
                                 x:Name="SelectAllCheckBox"
                                 IsThreeState="True"
@@ -10109,8 +10145,8 @@
                                 VerticalAlignment="Center"
                                 Checked="SelectAllCheckBox_Checked"
                                 Unchecked="SelectAllCheckBox_Unchecked" />
-                          </DataGridCheckBoxColumn.Header>
-                        </DataGridCheckBoxColumn>
+                          </DataGridTemplateColumn.Header>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="名称" Width="120" Binding="{Binding PartitionName}" IsReadOnly="True" />
                         <DataGridTextColumn Header="大小" Width="90" Binding="{Binding PartitionSize}" IsReadOnly="True" />
                         <DataGridTextColumn Header="文件路径" Width="*" Binding="{Binding FilePath}" IsReadOnly="False" />

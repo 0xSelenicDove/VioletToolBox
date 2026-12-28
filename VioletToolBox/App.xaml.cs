@@ -11,7 +11,21 @@ namespace WpfApp1
         {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             MacTools.PrepareEnvironment();
-            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            return Run(args);
+        }
+
+        private static int Run(string[] args)
+        {
+            var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args };
+            using var exit = new CancellationTokenSource();
+            lifetime.Exit += (_, _) => exit.Cancel();
+            BuildAvaloniaApp().SetupWithLifetime(lifetime);
+
+            int exitCode = 0;
+            UiDispatcher.SurviveDisabledPresses(
+                () => exitCode = lifetime.Start(args),
+                () => Avalonia.Threading.Dispatcher.UIThread.MainLoop(exit.Token));
+            return exitCode;
         }
 
         public static AppBuilder BuildAvaloniaApp() =>
